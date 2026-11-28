@@ -86,13 +86,13 @@ static void gen_info(int i, char *label, char *val, int *frac) {
       if (i == 0) { label[0] = 0; numval(val, (P.density_q16 * 100) / 65536); *frac = (P.density_q16 * 100) / 65536; const char *l = "DENSITY"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; }
       else if (i == 1) { const char *l = "GATE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.gate64 * 100) / 64); *frac = (P.gate64 * 100) / 120; }
       else if (i == 2) { const char *l = "VEL"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, P.velocity); *frac = P.velocity * 100 / 127; }
-      else { const char *l = "OCTAVE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; val[0] = (char)('0' + P.oct_lo); val[1] = '-'; val[2] = (char)('0' + P.oct_hi); val[3] = 0; *frac = P.oct_lo * 20; }
+      else { const char *l = "WIDTH"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; val[0] = (char)('0' + P.oct_lo); val[1] = '-'; val[2] = (char)('0' + P.oct_hi); val[3] = 0; *frac = P.oct_lo * 20; }
       break;
     case MG_GEN_MARKOV:
-      if (i == 0) { const char *l = "ORDER"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, P.order); *frac = P.order * 33; }
-      else if (i == 1) { const char *l = "SOURCE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; const char *v = SRC_NAMES[P.source % 3]; int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0; *frac = (P.source % 3) * 50; }
-      else if (i == 2) { const char *l = "DENSITY"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.density_q16 * 100) / 65536); *frac = (P.density_q16 * 100) / 65536; }
-      else { const char *l = "GATE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.gate64 * 100) / 64); *frac = (P.gate64 * 100) / 120; }
+      if (i == 0) { const char *l = "DENSITY"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.density_q16 * 100) / 65536); *frac = (P.density_q16 * 100) / 65536; }
+      else if (i == 1) { const char *l = "GATE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.gate64 * 100) / 64); *frac = (P.gate64 * 100) / 120; }
+      else if (i == 2) { const char *l = "SOURCE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; const char *v = SRC_NAMES[P.source % 3]; int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0; *frac = (P.source % 3) * 50; }
+      else { const char *l = "ORDER"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, P.order); *frac = P.order * 33; }
       break;
     case MG_GEN_EUCLIDEAN:
       if (i == 0) { const char *l = "PULSES"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, P.pulses); *frac = P.steps ? P.pulses * 100 / P.steps : 0; }
@@ -101,10 +101,10 @@ static void gen_info(int i, char *label, char *val, int *frac) {
       else { const char *l = "PITCH"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; const char *v = PITCH_NAMES[P.pitch_mode % 3]; int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0; *frac = (P.pitch_mode % 3) * 50; }
       break;
     default: /* CONTOUR */
-      if (i == 0) { const char *l = "DIRECT"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; const char *v = DIR_NAMES[P.direction % 5]; int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0; *frac = (P.direction % 5) * 25; }
-      else if (i == 1) { const char *l = "OCTAVES"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, P.octaves); *frac = P.octaves * 33; }
-      else if (i == 2) { const char *l = "DENSITY"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.density_q16 * 100) / 65536); *frac = (P.density_q16 * 100) / 65536; }
-      else { const char *l = "GATE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.gate64 * 100) / 64); *frac = (P.gate64 * 100) / 120; }
+      if (i == 0) { const char *l = "DENSITY"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.density_q16 * 100) / 65536); *frac = (P.density_q16 * 100) / 65536; }
+      else if (i == 1) { const char *l = "GATE"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, (P.gate64 * 100) / 64); *frac = (P.gate64 * 100) / 120; }
+      else if (i == 2) { const char *l = "DIRECT"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; const char *v = DIR_NAMES[P.direction % 5]; int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0; *frac = (P.direction % 5) * 25; }
+      else { const char *l = "OCTAVES"; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; numval(val, P.octaves); *frac = P.octaves * 33; }
       break;
   }
 }
@@ -117,11 +117,11 @@ void gen_adjust(int i, int e) {
       else if (i == 2) P.velocity = (uint8_t)clampi((int)P.velocity + sg * 4, 40, 127);
       else { int lo = clampi(P.oct_lo + sg, 1, 5); P.oct_lo = (uint8_t)lo; P.oct_hi = (uint8_t)(lo + 1); }
       break;
-    case MG_GEN_MARKOV:
-      if (i == 0) P.order = (uint8_t)clampi(P.order + sg, 1, 3);
-      else if (i == 1) P.source = (uint8_t)((P.source + (sg > 0 ? 1 : 2)) % 3);
-      else if (i == 2) P.density_q16 = (uint16_t)clampi((int)P.density_q16 + e * 2048, 0, 65535);
-      else P.gate64 = (uint16_t)clampi((int)P.gate64 + sg * 4, 8, 120);
+    case MG_GEN_MARKOV: /* MANY LONG FLAVOUR WIDE: density gate source order */
+      if (i == 0) P.density_q16 = (uint16_t)clampi((int)P.density_q16 + e * 2048, 0, 65535);
+      else if (i == 1) P.gate64 = (uint16_t)clampi((int)P.gate64 + sg * 4, 8, 120);
+      else if (i == 2) P.source = (uint8_t)((P.source + (sg > 0 ? 1 : 2)) % 3);
+      else P.order = (uint8_t)clampi(P.order + sg, 1, 3);
       break;
     case MG_GEN_EUCLIDEAN:
       if (i == 0) P.pulses = (uint8_t)clampi(P.pulses + sg, 1, P.steps);
@@ -129,11 +129,11 @@ void gen_adjust(int i, int e) {
       else if (i == 2) P.rotation = (uint8_t)((P.rotation + (sg > 0 ? 1 : P.steps - 1)) % P.steps);
       else P.pitch_mode = (uint8_t)((P.pitch_mode + (sg > 0 ? 1 : 2)) % 3);
       break;
-    default:
-      if (i == 0) P.direction = (uint8_t)((P.direction + (sg > 0 ? 1 : 4)) % 5);
-      else if (i == 1) P.octaves = (uint8_t)clampi(P.octaves + sg, 1, 3);
-      else if (i == 2) P.density_q16 = (uint16_t)clampi((int)P.density_q16 + e * 2048, 0, 65535);
-      else P.gate64 = (uint16_t)clampi((int)P.gate64 + sg * 4, 8, 120);
+    default: /* CONTOUR — MANY LONG FLAVOUR WIDE: density gate direction octaves */
+      if (i == 0) P.density_q16 = (uint16_t)clampi((int)P.density_q16 + e * 2048, 0, 65535);
+      else if (i == 1) P.gate64 = (uint16_t)clampi((int)P.gate64 + sg * 4, 8, 120);
+      else if (i == 2) P.direction = (uint8_t)((P.direction + (sg > 0 ? 1 : 4)) % 5);
+      else P.octaves = (uint8_t)clampi(P.octaves + sg, 1, 3);
       break;
   }
   regen();
@@ -299,10 +299,12 @@ static void draw_about(void) {
   text(8, 86, "SEED ", DIM, FONT_SMALL); format_int(buf, (int32_t)P.seed); text(80, 86, buf, SOFT, FONT_SMALL);
   text(8, 103, "MELO CH 1 - DRUM CH 10", SOFT, FONT_SMALL);
   text(8, 120, "USB MIDI OUT - NO TRS OUT", SOFT, FONT_SMALL);
-  text(8, 154, "MELOGEN + DRUMMAP", SOFT, FONT_SMALL);
-  text(8, 171, "BY YAKOV KHALINSKY", SOFT, FONT_SMALL);
-  text(8, 188, "GPL-3.0 - FOMA PLATFORM", SOFT, FONT_SMALL);
-  text(8, 205, "GRIDS (C) MUTABLE INSTRUMENTS", SOFT, FONT_SMALL);
+  text(8, 137, "ARP:STEP SEL:PICK ENV:BANK", SOFT, FONT_SMALL);
+  text(8, 154, "F#3 G#3 A#3 = DRUM MUTES", SOFT, FONT_SMALL);
+  text(8, 171, "MELOGEN + DRUMMAP", DIM, FONT_SMALL);
+  text(8, 188, "BY YAKOV KHALINSKY", DIM, FONT_SMALL);
+  text(8, 205, "GPL-3.0 - FOMA PLATFORM", DIM, FONT_SMALL);
+  text(8, 222, "GRIDS (C) MUTABLE INSTRUMENTS", DIM, FONT_SMALL);
 }
 void draw(void) {
   char buf[40];
@@ -321,8 +323,8 @@ void draw(void) {
     draw_tile(84, "DM X", DM.x, 255);
     draw_tile(160, "DM Y", DM.y, 255);
   } else if (page == 1) {
-    rect(8, 35, 6, 6, MELO); text(20, 32, "GEN PARAMS", WHITE, FONT_SMALL);
-    text(120, 32, "EDIT:NEXT  HOME:MAIN", DIM, FONT_SMALL);
+    rect(8, 35, 6, 6, MELO); text(20, 32, "GEN", WHITE, FONT_SMALL);
+    text(64, 32, "SEL:GEN  ALGO:WIDTH", DIM, FONT_SMALL);
     draw_param_page(0);
   } else if (page == 2) {
     rect(8, 35, 6, 6, DRUMC); text(20, 32, "DRUM  A:", WHITE, FONT_SMALL); text(92, 32, PART_NAMES[DM.mode[0] % 3], WHITE, FONT_SMALL);

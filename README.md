@@ -11,7 +11,7 @@ Status: [docs/STATUS.md](docs/STATUS.md)
 > The FM-1's TRS jack is MIDI **in** only — there is no DIN/TRS MIDI out.
 > For eurorack, route USB MIDI via a computer or a USB-MIDI bridge (e.g. RK-006).
 
-## Controls (v1.3)
+## Controls (v1.4)
 
 Six pages: **EDIT** cycles MAIN → DRUM → STEP → GEN → SYNTH → SYS
 (performance pages first), **HOME** returns to MAIN — and **HOME** on
@@ -34,12 +34,14 @@ button lights while playing and ARP lights on the STEP page.
 MAIN page (piano roll): KNOB1 density · KNOB2 DrumMap X · KNOB3 DrumMap Y · KNOB4 tempo.
 The **ALGORITHM** encoder sets swing here too.
 
-GEN page — knobs follow the generator; **SEL** cycles the generator
-and the **ALGORITHM** encoder sets the octave range (all generators):
+GEN page — the four knobs sit on a fixed grid for every generator:
+**MANY · LONG · FLAVOUR · WIDE** (how many notes · how long · what
+flavour · how wide). **SEL** cycles the generator and the
+**ALGORITHM** encoder sets the octave WIDTH (OCT± SHIFTs it):
+- Random: density · gate · velocity · width
+- Markov: density · gate · source (auto/motif/live) · order (1–3)
 - Euclidean: pulses · steps · rotate · pitch mode (walk/cycle/random)
-- Markov: order (1–3) · source (auto/motif/live pattern) · density · gate
-- Contour: direction · octaves · density · gate
-- Random: density · gate · velocity · octave window
+- Contour: density · gate · direction · octaves
 
 DRUM page has three knob banks, cycled with **ENV**: MAP (Fill A ·
 Fill B · chaos · pattern set Grids 2 / classic), MIX (kick/snare/hat
@@ -98,7 +100,7 @@ Canonical route (needs only Docker), from a foma checkout:
 git clone https://github.com/konsumer/foma
 cp src/* foma/src/          # from this repo's root
 cp firmware.json foma/
-cd foma && ./fm1 build    # -> build/melodrum-1.3.fwsc  (identity FM-1_31413; needs tools/foma-identity.patch in the foma checkout)
+cd foma && ./fm1 build    # -> build/melodrum-1.4.fwsc  (identity FM-1_31414; needs tools/foma-identity.patch in the foma checkout)
 ./fm1 dev                 # emulator + installer at http://localhost:8000
 ```
 
@@ -112,7 +114,7 @@ that can target wasm32 on PATH (we used `zig cc` via pip `ziglang`), then
 1. **Back up first** — in Tessera's web editor, save a complete backup.
 2. Charge the FM-1, plug it straight into the computer (no hub), data cable.
 3. Easiest: `./fm1 flash` in the foma checkout, or open the installer page
-   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-1.3.fwsc`.
+   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-1.4.fwsc`.
    Or use Tessera's installer / `fm1_install.py` with the same file.
 4. Don't unplug while it writes (~a minute).
 5. Recovery if anything goes wrong: hold **OCT−** while switching on for USB

@@ -166,6 +166,19 @@ last panel change (SAVE still saves immediately); PLAY and ARP button
 LEDs show state. FX and LFO remain reserved (effects / a future synth
 LFO). ME07 saves carry over.
 
+**2026-11-28 (v1.4, FM-1_31414): kick fix + memorability pack.**
+Kick voice was inaudible on Yakov's hardware: the old drum voice was
+a single shared voice (hats cut the kick) with a ~21 ms decay at half
+level. Now each part has its own voice, the kick renders at full
+level, and decays use a per-part exponential law (env -= env>>dsh;
+kick tau ~90 ms at the default decay, SOUND-bank decays now span
+roughly 10-370 ms across the three parts). Memorability pack (from
+the layout review): GEN knobs re-gridded to MANY/LONG/FLAVOUR/WIDE
+for Markov and Contour (Random/Euclidean already fit; Random's K4
+tile renamed WIDTH), GEN header teaches "SEL:GEN ALGO:WIDTH", the
+OCT popup is now SHIFT (vs WIDTH), and ABOUT carries a two-line
+controls cheat-sheet above the credits.
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [x] Hub card screenshot re-captured from v0.8 after the flash
