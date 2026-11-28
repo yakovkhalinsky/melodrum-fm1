@@ -99,6 +99,33 @@ replaced by that concept's shapes at the same position/size (F is a
 drop-in rect construction; D needs a ring approximation — say the word
 and the coordinates get written).
 
+### 2.3 Round 3 — drum + cymbal, abstract (2026-11-28, Yakov's direction)
+
+Yakov steered the subject: *"something that represents a drum and a
+cymbal."* Concepts G–I (files `concept-g/h/i-*.png`) kept the round-2
+flat style. Superseded by round 4 the same day — see §2.4.
+
+### 2.4 Round 4 — realistic drum + synth (2026-11-28, Yakov's direction)
+
+Yakov: *"a little more realistic — it should be obvious that it's
+showing a drum and the synth."* So the subject is now a recognisable
+drum **and** a recognisable synth (keys + knobs), drawn as clean
+stylised illustrations with real shading:
+
+| # | File | Idea | Note |
+| --- | --- | --- | --- |
+| J | `docs/design/concept-j-snare-synth.png` | Big chrome snare with crossed sticks, small knobbed synth keyboard in front | Clearest read of the three; drum dominates, synth unmistakable |
+| K | `docs/design/concept-k-kit-synth.png` | Kick + snare on the left, desktop synth with green screen on the right | Both subjects equal weight; widest/busiest composition |
+| L | `docs/design/concept-l-groovebox-drum.png` | Groovebox synth (keys, knobs, colour screen) in front, snare + cymbal + sticks behind | Synth is closest to the FM-1 itself; drum reads second |
+
+**Consequence for the boot screen:** realistic art cannot be redrawn
+with foma's rect/line primitives. If a round-4 concept is picked, it
+becomes the hub-card / GitHub-social artwork, and the §3 boot splash
+uses a simplified silhouette of the same composition (drum ellipse +
+keyboard strip in flat palette colours) — a paired mark, not the same
+drawing. The hub/social surfaces were always the ones that needed the
+detail; the 240×240 panel never could show it.
+
 ### 2.3 Round 3 — drum + cymbal (2026-11-28, Yakov's direction)
 
 Yakov steered round 3 himself: *"something that represents like a drum
