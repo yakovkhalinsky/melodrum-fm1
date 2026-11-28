@@ -18,6 +18,8 @@ extern int page, about, dirty;
 typedef struct { uint8_t cutoff, reso, fenv, fdec, atk, dec, sus, rel, wave; } synth_t;
 extern synth_t SYN;
 extern const char *WAVE_NAMES[4];
+typedef struct { uint8_t lvl[3]; uint8_t acc; uint8_t tune, kdec, sdec, hdec, swing; } drumctl_t;
+extern drumctl_t DCT;
 extern const char *GEN_NAMES[4];
 extern const char *SCALE_NAMES[];
 extern const char *PART_NAMES[4];
@@ -37,4 +39,5 @@ void drum_adjust(int i, int e);
 void sys_adjust(int i, int e);
 void synth_adjust(int i, int e);
 void synth_bank_toggle(void);
+void drum_bank_toggle(void);
 #endif

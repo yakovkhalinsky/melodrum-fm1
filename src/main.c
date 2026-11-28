@@ -1,4 +1,4 @@
-/* main.c — Melodrum v0.7: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v0.8: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -17,7 +17,7 @@ int pattern_n;
 dm_t DM;
 volatile int playing;
 volatile uint32_t bpm = 120;
-static volatile int tick24;           /* MIDI clock ticks (24/beat) toward the next 32nd */
+static volatile int step_ticks = 3;   /* clock ticks until the next 32nd step (swing stretches/shrinks it) */
 int clock_ext;                 /* 0: own tempo, 1: follow incoming MIDI clock */
 int sync_out = 1;              /* send clock + transport out over USB */
 int notes_in = 1;              /* MIDI in: notes thru + root-set when stopped */
@@ -84,7 +84,12 @@ static int32_t synth_step(void) {
   SV.fband += (int32_t)(((int64_t)SV.fcoef * high) >> 15);
   return (SV.flow * SV.env) >> 15;
 }
-static struct { int32_t env; uint32_t phase, inc; int kind; } drum_voice; /* kind: 0 kick 1 snare 2 hat */
+static struct { int32_t env; uint32_t phase, inc; int kind; int32_t mul; } drum_voice; /* kind: 0 kick 1 snare 2 hat */
+drumctl_t DCT = { { 255, 255, 255 }, 127, 45, 128, 128, 128, 0 }; /* lvl[3], acc vel, kick tune, k/s/h decay, swing */
+static int step_adj(uint32_t fired) { /* swing: odd 16ths late — step 1 of each 4 lasts longer, step 3 shorter */
+  int sw = (DCT.swing * 2) / 255;
+  return (fired % 4 == 1) ? sw : (fired % 4 == 3) ? -sw : 0;
+}
 typedef struct { uint8_t note, ch; int32_t frames_left; } live_note_t;
 static live_note_t live[24];
 
@@ -101,13 +106,19 @@ static void trigger_melo(const mg_note_t *n, uint32_t frames_per_beat) {
 }
 static void trigger_drum(const dm_event_t *e) {
   static const uint8_t GM[3] = { DM_GM_KICK, DM_GM_SNARE, DM_GM_HAT };
-  uint8_t note = GM[e->part < 3 ? e->part : 0];
-  midi_note_on(DRUM_CH, note, e->accent ? 127 : 100);
+  int part = e->part < 3 ? e->part : 0;
+  int lvl = DCT.lvl[part];
+  if (!lvl) return; /* level 0 = muted: no MIDI, no voice */
+  uint8_t note = GM[part];
+  int vel = (e->accent ? DCT.acc : 100) * lvl / 255; if (vel < 1) vel = 1;
+  midi_note_on(DRUM_CH, note, (uint8_t)vel);
   for (int i = 0; i < 24; i++) if (!live[i].frames_left) {
     live[i].note = note; live[i].ch = DRUM_CH; live[i].frames_left = 2205; break;
   }
-  drum_voice.kind = e->part; drum_voice.env = e->accent ? 26000 : 20000;
-  drum_voice.phase = 0; drum_voice.inc = note_inc(e->part == 0 ? 45 : 90);
+  drum_voice.kind = part;
+  drum_voice.env = (e->accent ? 26000 : 20000) * lvl / 255;
+  drum_voice.phase = 0; drum_voice.inc = note_inc(part == 0 ? DCT.tune : 90);
+  drum_voice.mul = 990 + (int32_t)(part == 0 ? DCT.kdec : part == 1 ? DCT.sdec : DCT.hdec) / 28;
 }
 
 uint8_t drum_hits[32]; /* per 16th step: bit0 kick, bit1 snare, bit2 hat, bit3 any-accent */
@@ -125,15 +136,16 @@ typedef struct { uint32_t magic, seed, bpm; uint8_t gen, scale, key, oct_lo, oct
                  uint8_t pulses, steps, rotation, pitch_mode, order, source, direction, octaves;
                  uint8_t x, y, f0, f1, chaos, pattern_set, mode0, mode1;
                  uint16_t density, gate64; uint8_t velocity, clock_ext, sync_out, notes_in; uint16_t length64, pad;
-                 uint8_t cutoff, reso, fenv, fdec, atk, dec, sus, rel, wave, spad[3]; } saved_t;
-#define SAVE_MAGIC 0x4D453035u /* "ME05" */
+                 uint8_t cutoff, reso, fenv, fdec, atk, dec, sus, rel, wave; uint8_t lvl0, lvl1, lvl2, acc, tune, kdec, sdec, hdec, swing, spad[2]; } saved_t;
+#define SAVE_MAGIC 0x4D453036u /* "ME06" */
 int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static void save_settings(void) {
   saved_t v = { SAVE_MAGIC, P.seed, bpm, P.gen, P.scale, P.key, P.oct_lo, P.oct_hi,
                 P.pulses, P.steps, P.rotation, P.pitch_mode, P.order, P.source, P.direction, P.octaves,
                 DM.x, DM.y, DM.fill[0], DM.fill[1], DM.chaos, DM.pattern_set, DM.mode[0], DM.mode[1],
                 P.density_q16, P.gate64, P.velocity, (uint8_t)clock_ext, (uint8_t)sync_out, (uint8_t)notes_in, P.length64, (uint16_t)(ble_on ? 1 : 0),
-                SYN.cutoff, SYN.reso, SYN.fenv, SYN.fdec, SYN.atk, SYN.dec, SYN.sus, SYN.rel, SYN.wave, { 0, 0, 0 } };
+                SYN.cutoff, SYN.reso, SYN.fenv, SYN.fdec, SYN.atk, SYN.dec, SYN.sus, SYN.rel, SYN.wave,
+                DCT.lvl[0], DCT.lvl[1], DCT.lvl[2], DCT.acc, DCT.tune, DCT.kdec, DCT.sdec, DCT.hdec, DCT.swing, { 0, 0 } };
   settings_save(&v, sizeof v);
 }
 static void load_settings(void) {
@@ -154,6 +166,9 @@ static void load_settings(void) {
   P.length64 = (uint16_t)clampi(v.length64, 256, 1024); if (P.length64 % 256) P.length64 = 512;
   SYN.cutoff = v.cutoff; SYN.reso = v.reso; SYN.fenv = v.fenv; SYN.fdec = v.fdec;
   SYN.atk = v.atk; SYN.dec = v.dec; SYN.sus = v.sus; SYN.rel = v.rel; SYN.wave = v.wave & 3;
+  DCT.lvl[0] = v.lvl0; DCT.lvl[1] = v.lvl1; DCT.lvl[2] = v.lvl2;
+  DCT.acc = (uint8_t)clampi(v.acc, 60, 127); DCT.tune = (uint8_t)clampi(v.tune, 30, 60);
+  DCT.kdec = v.kdec; DCT.sdec = v.sdec; DCT.hdec = v.hdec; DCT.swing = v.swing;
 }
 void setup(void) {
   mg_defaults(&P);
@@ -181,10 +196,10 @@ void audio(int32_t *out, uint32_t frames) {
   synth_block_coef();
   const clock_event_t *ev; int nev = clock_events(&ev);
   for (int i = 0; i < nev; i++) {
-    if (ev[i].what == CLOCK_START) { tick32 = 0; tick24 = 0; DM.step = 0; playing = 1; }
+    if (ev[i].what == CLOCK_START) { tick32 = 0; step_ticks = 3; DM.step = 0; playing = 1; }
     else if (ev[i].what == CLOCK_STOP) { playing = 0; synth_release(); }
     else if (ev[i].what == CLOCK_CONTINUE) playing = 1;
-    else if (ev[i].what == CLOCK_TICK && playing && ++tick24 >= 3) { tick24 = 0; audio_step(frames_per_beat); }
+    else if (ev[i].what == CLOCK_TICK && playing && --step_ticks <= 0) { uint32_t fired = tick32; audio_step(frames_per_beat); step_ticks = 3 + step_adj(fired); }
   }
   for (uint32_t i = 0; i < frames; i++) {
     int32_t s = 0;
@@ -193,7 +208,7 @@ void audio(int32_t *out, uint32_t frames) {
       drum_voice.phase += drum_voice.inc;
       if (drum_voice.kind == 0) { s += (sine(drum_voice.phase) * drum_voice.env) / 32768 / 2; drum_voice.inc = (drum_voice.inc * 999) / 1000; }
       else { int32_t nz = (int32_t)(random32() & 0xffff) - 32768; s += (nz * drum_voice.env) / 32768 / (drum_voice.kind == 2 ? 4 : 3); }
-      drum_voice.env = (drum_voice.env * 995) / 1000;
+      drum_voice.env = (drum_voice.env * drum_voice.mul) / 1000;
     }
     out[2 * i] += s; out[2 * i + 1] += s;
   }
@@ -242,6 +257,8 @@ void loop(void) {
     int d = ou ? 1 : -1;
     int lo = clampi(P.oct_lo + d, 1, 5); P.oct_lo = (uint8_t)lo; P.oct_hi = (uint8_t)(lo + 1); regen(); show_popup("OCTAVE", 0); dirty = 1;
     } }
+  if (page == 2 && button_pressed(BTN_ENV)) { drum_bank_toggle(); dirty = 1; }
+  if (page == 2 && (e = encoder(ENC_ALGORITHM)) != 0) { char sb[8]; DCT.swing = (uint8_t)clampi((int)DCT.swing + (int)e * 4, 0, 255); { int n = 0; format_int(sb, (DCT.swing * 100) / 255); while (sb[n]) n++; sb[n] = '%'; sb[n + 1] = 0; } show_popup("SWING", sb); dirty = 1; }
   if (page == 3 && button_pressed(BTN_ENV)) { synth_bank_toggle(); dirty = 1; }
   if (page == 3 && (e = encoder(ENC_ALGORITHM)) != 0) { SYN.wave = (uint8_t)((SYN.wave + (e > 0 ? 1 : 3)) & 3); show_popup("WAVE", WAVE_NAMES[SYN.wave & 3]); dirty = 1; }
   if (page == 2 && button_pressed(BTN_SEL)) { DM.mode[0] = (uint8_t)((DM.mode[0] + 1) % 3); compute_drum_hits(); show_popup("A", PART_NAMES[DM.mode[0]]); dirty = 1; }

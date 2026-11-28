@@ -139,19 +139,45 @@ void gen_adjust(int i, int e) {
   regen();
 }
 /* DRUM page: fills, chaos, pattern set (parts are on SEL / ARP) */
+/* DRUM page banks (ENV cycles): 0 MAP (engine), 1 MIX (levels/accents),
+ * 2 SOUND (preview-voice shaping). Swing lives on the ALGORITHM encoder. */
+static int drum_bank;
+void drum_bank_toggle(void) { drum_bank = (drum_bank + 1) % 3; show_popup("DRUM", drum_bank == 1 ? "MIX" : drum_bank == 2 ? "SOUND" : "MAP"); }
 static void drum_info(int i, char *label, char *val, int *frac) {
-  const char *l = i == 0 ? "FILL A" : i == 1 ? "FILL B" : i == 2 ? "CHAOS" : "SET";
+  const char *l; int v = 0, fr = 0;
+  if (drum_bank == 0) {
+    l = i == 0 ? "FILL A" : i == 1 ? "FILL B" : i == 2 ? "CHAOS" : "SET";
+    if (i == 3) { const char *sv = SET_NAMES[DM.pattern_set & 1]; int j = 0; while (sv[j]) val[j] = sv[j], j++; val[j] = 0; *frac = (DM.pattern_set & 1) * 100; int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0; return; }
+    v = i == 0 ? DM.fill[0] : i == 1 ? DM.fill[1] : DM.chaos; fr = v * 100 / 255;
+  } else if (drum_bank == 1) {
+    l = i == 0 ? "KICK LVL" : i == 1 ? "SNARE LVL" : i == 2 ? "HAT LVL" : "ACC VEL";
+    if (i == 3) { v = DCT.acc; fr = (v - 60) * 100 / 67; }
+    else { v = DCT.lvl[i]; fr = v * 100 / 255; }
+  } else {
+    l = i == 0 ? "KICK TUNE" : i == 1 ? "KICK DEC" : i == 2 ? "SNARE DEC" : "HAT DEC";
+    v = i == 0 ? DCT.tune : i == 1 ? DCT.kdec : i == 2 ? DCT.sdec : DCT.hdec;
+    fr = i == 0 ? (v - 30) * 100 / 30 : v * 100 / 255;
+  }
   int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0;
-  if (i == 3) { const char *v = SET_NAMES[DM.pattern_set & 1]; int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0; *frac = (DM.pattern_set & 1) * 100; }
-  else { int v = i == 0 ? DM.fill[0] : i == 1 ? DM.fill[1] : DM.chaos; numval(val, v); *frac = v * 100 / 255; }
+  numval(val, v); *frac = fr;
 }
 void drum_adjust(int i, int e) {
   int sg = e > 0 ? 1 : -1;
-  if (i == 0) DM.fill[0] = (uint8_t)clampi(DM.fill[0] + e * 4, 0, 255);
-  else if (i == 1) DM.fill[1] = (uint8_t)clampi(DM.fill[1] + e * 4, 0, 255);
-  else if (i == 2) DM.chaos = (uint8_t)clampi(DM.chaos + e * 4, 0, 255);
-  else DM.pattern_set = (uint8_t)((DM.pattern_set + 1) & 1), (void)sg;
-  compute_drum_hits();
+  if (drum_bank == 0) {
+    if (i == 0) DM.fill[0] = (uint8_t)clampi(DM.fill[0] + e * 4, 0, 255);
+    else if (i == 1) DM.fill[1] = (uint8_t)clampi(DM.fill[1] + e * 4, 0, 255);
+    else if (i == 2) DM.chaos = (uint8_t)clampi(DM.chaos + e * 4, 0, 255);
+    else DM.pattern_set = (uint8_t)((DM.pattern_set + 1) & 1), (void)sg;
+    compute_drum_hits();
+  } else if (drum_bank == 1) {
+    if (i == 3) DCT.acc = (uint8_t)clampi(DCT.acc + e * 2, 60, 127);
+    else DCT.lvl[i] = (uint8_t)clampi(DCT.lvl[i] + e * 4, 0, 255);
+  } else {
+    if (i == 0) DCT.tune = (uint8_t)clampi(DCT.tune + sg, 30, 60);
+    else if (i == 1) DCT.kdec = (uint8_t)clampi(DCT.kdec + e * 4, 0, 255);
+    else if (i == 2) DCT.sdec = (uint8_t)clampi(DCT.sdec + e * 4, 0, 255);
+    else DCT.hdec = (uint8_t)clampi(DCT.hdec + e * 4, 0, 255);
+  }
 }
 /* SYS page: clock source, pattern length, sync out, notes in */
 static void sys_info(int i, char *label, char *val, int *frac) {
@@ -275,7 +301,8 @@ void draw(void) {
   } else if (page == 2) {
     rect(8, 35, 6, 6, DRUMC); text(20, 32, "DRUM  A:", WHITE, FONT_SMALL); text(92, 32, PART_NAMES[DM.mode[0] % 3], WHITE, FONT_SMALL);
     text(128, 32, "B:", DIM, FONT_SMALL); text(152, 32, PART_NAMES[DM.mode[1] % 4], WHITE, FONT_SMALL);
-    text(8, 224, "SEL:A PART   ARP:B PART", DIM, FONT_SMALL);
+    text(204, 32, drum_bank == 1 ? "MIX" : drum_bank == 2 ? "SOUND" : "MAP", DIM, FONT_SMALL);
+    text(8, 224, "SEL:A  ARP:B  ENV:BANK  ALGO:SWING", DIM, FONT_SMALL);
     draw_param_page(1);
     draw_lane();
   } else if (page == 3) {

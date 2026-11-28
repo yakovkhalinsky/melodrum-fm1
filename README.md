@@ -11,7 +11,7 @@ Status: [docs/STATUS.md](docs/STATUS.md)
 > The FM-1's TRS jack is MIDI **in** only — there is no DIN/TRS MIDI out.
 > For eurorack, route USB MIDI via a computer or a USB-MIDI bridge (e.g. RK-006).
 
-## Controls (v0.7)
+## Controls (v0.8)
 
 Five pages: **EDIT** cycles MAIN → GEN → DRUM → SYNTH → SYS, **HOME** returns to
 MAIN — and **HOME** on the main page opens the ABOUT screen (version,
@@ -37,9 +37,13 @@ GEN page — knobs follow the generator:
 - Contour: direction · octaves · density · gate
 - Random: density · gate · velocity · octave window
 
-DRUM page: KNOB1 Fill A · KNOB2 Fill B · KNOB3 chaos · KNOB4 pattern set
-(Grids 2 / classic Grids). **SEL** cycles channel A's part (kick/snare/hat),
-**ARP** cycles channel B's (snare/hat/kick/accent).
+DRUM page has three knob banks, cycled with **ENV**: MAP (Fill A ·
+Fill B · chaos · pattern set Grids 2 / classic), MIX (kick/snare/hat
+levels — 0 mutes the part, MIDI included — and accent velocity), SOUND
+(kick tune · kick/snare/hat decay for the preview voices). **SEL** cycles
+channel A's part (kick/snare/hat), **ARP** cycles channel B's
+(snare/hat/kick/accent), and the **ALGORITHM** encoder sets swing
+(odd 16ths late; melody swings too — one step grid).
 
 SYS page: KNOB1 clock source (internal tempo / follow MIDI clock in over
 USB or the TRS jack, transport included) · KNOB2 pattern length (4/8/16
@@ -80,7 +84,7 @@ Canonical route (needs only Docker), from a foma checkout:
 git clone https://github.com/konsumer/foma
 cp src/* foma/src/          # from this repo's root
 cp firmware.json foma/
-cd foma && ./fm1 build    # -> build/melodrum-0.7.fwsc  (identity FM-1_31417; needs tools/foma-identity.patch in the foma checkout)
+cd foma && ./fm1 build    # -> build/melodrum-0.8.fwsc  (identity FM-1_31418; needs tools/foma-identity.patch in the foma checkout)
 ./fm1 dev                 # emulator + installer at http://localhost:8000
 ```
 
@@ -94,7 +98,7 @@ that can target wasm32 on PATH (we used `zig cc` via pip `ziglang`), then
 1. **Back up first** — in Tessera's web editor, save a complete backup.
 2. Charge the FM-1, plug it straight into the computer (no hub), data cable.
 3. Easiest: `./fm1 flash` in the foma checkout, or open the installer page
-   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-0.7.fwsc`.
+   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-0.8.fwsc`.
    Or use Tessera's installer / `fm1_install.py` with the same file.
 4. Don't unplug while it writes (~a minute).
 5. Recovery if anything goes wrong: hold **OCT−** while switching on for USB

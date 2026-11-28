@@ -107,8 +107,20 @@ sounds alive out of the box. Smoke test now also asserts audible output.
 Identity FM-1_31417; code 102/567 KiB, RAM 21/96 KiB; emulator redeployed
 — the synth is hearable there (Switch on, PLAY).
 
+**2026-11-28 (v0.8, after Yakov's first flash of v0.7 — "looks good"):
+more drum control.** The DRUM page gains banks, cycled with **ENV** like
+the SYNTH page: MAP (fills/chaos/set, as before), MIX (kick/snare/hat
+levels — a level of 0 mutes the part entirely, MIDI included — plus
+accent velocity), SOUND (kick tune + kick/snare/hat decay for the
+preview voices). **Swing** is on the ALGORITHM encoder (DRUM page):
+tick-level, odd 16ths pushed late, loop length preserved; it grooves
+the melody too, since both share the step grid. All of it persists
+(settings ME06). Also recorded: Yakov's unit is an original FM-1, and
+he flashed v0.7 himself via the web installer from Windows.
+Identity FM-1_31418; code 103/567 KiB; emulator redeployed.
+
 Not done yet (all need the hardware / Yakov):
-- [ ] First flash + on-device check — docs/FLASHING.md. (Yakov's unit is an original FM-1, so the UC25HQ80 newer-chip caveat likely doesn't apply.)
+- [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [ ] Re-capture hub card screenshot after the flash, then submit
       docs/hub-listing.md to the Firmware Hub.
 - [ ] Note-off edge cases from hardware testing (plan brief risk 6).
