@@ -269,6 +269,23 @@ Current file is correct and minimal — keep its shape:
   the package. (Design recommendation, flagged as unverified against
   build.py in this brief.)
 
+### 4.2a Hub card image — DECIDED 2026-11-28: screen screenshot
+
+Hub research (40 cards surveyed, addendum §2.3 in this brief's history):
+the large majority of firmwares use a screenshot of their own screen as
+the card image. **Yakov confirmed: Melodrum's hub card is a screen
+screenshot.** The artwork concepts (rounds 1–4) remain for GitHub /
+README / boot use only.
+
+Captured asset: `docs/design/hub-card-screen.png` (960×960, nearest-
+neighbour upscale) and `docs/design/hub-card-screen-native.png`
+(240×240). It is a **real framebuffer capture from the v0.3 firmware
+wasm** (the emulator build in `build/emu-review/`), not a mock-up:
+the wasm was run headless, generator switched to RANDOM, density raised,
+PLAY pressed, and the RGB565 framebuffer dumped mid-play. State shown:
+RANDOM · MINOR · SEED 42 · PLAY · DENS 99 · DM X 64 · DM Y 128,
+playhead mid-roll. Re-capture the same way after any main-page redesign.
+
 ### 4.3 Firmware Hub listing text (draft, in the hub's style)
 
 Hub cards are maker-written, plain, 1–3 short sentences on the card with a

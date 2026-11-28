@@ -23,6 +23,9 @@ per-page accents for v0.3), three icon concepts generated in
 specified for rect/line primitives (foma has no bitmap API), ABOUT view +
 hub listing text drafted. Awaiting Yakov's pick — brief:
 docs/briefs/2026-11-28-design-colours-icon-boot.md.
+Hub card image DECIDED 2026-11-28 (Yakov): a screen screenshot, matching
+the hub majority — captured from the real v0.3 firmware framebuffer
+(playing, RANDOM, seed 42) as docs/design/hub-card-screen.png.
 
 **2026-11-28 (later): v0.3 built.** GEN + DRUM parameter pages and settings
 load-on-boot, per Yakov's pick. EDIT cycles MAIN → GEN → DRUM, HOME returns.
