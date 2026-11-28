@@ -20,6 +20,7 @@ extern synth_t SYN;
 extern const char *WAVE_NAMES[4];
 typedef struct { uint8_t lvl[3]; uint8_t acc; uint8_t tune, kdec, sdec, hdec, swing; } drumctl_t;
 extern drumctl_t DCT;
+extern uint8_t drum_mute[3];
 extern const char *GEN_NAMES[4];
 extern const char *SCALE_NAMES[];
 extern const char *PART_NAMES[4];

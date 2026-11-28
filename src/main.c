@@ -1,4 +1,4 @@
-/* main.c — Melodrum v0.8: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v0.9: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -86,6 +86,9 @@ static int32_t synth_step(void) {
 }
 static struct { int32_t env; uint32_t phase, inc; int kind; int32_t mul; } drum_voice; /* kind: 0 kick 1 snare 2 hat */
 drumctl_t DCT = { { 255, 255, 255 }, 127, 45, 128, 128, 128, 0 }; /* lvl[3], acc vel, kick tune, k/s/h decay, swing */
+uint8_t drum_mute[3]; /* key mutes: the group of three black keys F#4/G#4/A#4 (keys 13/15/17) */
+static const int MUTE_KEYS[3] = { 13, 15, 17 };
+static int mute_part_of_key(int k) { for (int i = 0; i < 3; i++) if (MUTE_KEYS[i] == k) return i; return -1; }
 static int step_adj(uint32_t fired) { /* swing: odd 16ths late — step 1 of each 4 lasts longer, step 3 shorter */
   int sw = (DCT.swing * 2) / 255;
   return (fired % 4 == 1) ? sw : (fired % 4 == 3) ? -sw : 0;
@@ -108,7 +111,7 @@ static void trigger_drum(const dm_event_t *e) {
   static const uint8_t GM[3] = { DM_GM_KICK, DM_GM_SNARE, DM_GM_HAT };
   int part = e->part < 3 ? e->part : 0;
   int lvl = DCT.lvl[part];
-  if (!lvl) return; /* level 0 = muted: no MIDI, no voice */
+  if (!lvl || drum_mute[part]) return; /* muted (level 0 or key mute): no MIDI, no voice */
   uint8_t note = GM[part];
   int vel = (e->accent ? DCT.acc : 100) * lvl / 255; if (vel < 1) vel = 1;
   midi_note_on(DRUM_CH, note, (uint8_t)vel);
@@ -145,7 +148,7 @@ static void save_settings(void) {
                 DM.x, DM.y, DM.fill[0], DM.fill[1], DM.chaos, DM.pattern_set, DM.mode[0], DM.mode[1],
                 P.density_q16, P.gate64, P.velocity, (uint8_t)clock_ext, (uint8_t)sync_out, (uint8_t)notes_in, P.length64, (uint16_t)(ble_on ? 1 : 0),
                 SYN.cutoff, SYN.reso, SYN.fenv, SYN.fdec, SYN.atk, SYN.dec, SYN.sus, SYN.rel, SYN.wave,
-                DCT.lvl[0], DCT.lvl[1], DCT.lvl[2], DCT.acc, DCT.tune, DCT.kdec, DCT.sdec, DCT.hdec, DCT.swing, { 0, 0 } };
+                DCT.lvl[0], DCT.lvl[1], DCT.lvl[2], DCT.acc, DCT.tune, DCT.kdec, DCT.sdec, DCT.hdec, DCT.swing, { (uint8_t)(drum_mute[0] | (drum_mute[1] << 1) | (drum_mute[2] << 2)), 0 } };
   settings_save(&v, sizeof v);
 }
 static void load_settings(void) {
@@ -169,12 +172,14 @@ static void load_settings(void) {
   DCT.lvl[0] = v.lvl0; DCT.lvl[1] = v.lvl1; DCT.lvl[2] = v.lvl2;
   DCT.acc = (uint8_t)clampi(v.acc, 60, 127); DCT.tune = (uint8_t)clampi(v.tune, 30, 60);
   DCT.kdec = v.kdec; DCT.sdec = v.sdec; DCT.hdec = v.hdec; DCT.swing = v.swing;
+  drum_mute[0] = v.spad[0] & 1; drum_mute[1] = (v.spad[0] >> 1) & 1; drum_mute[2] = (v.spad[0] >> 2) & 1;
 }
 void setup(void) {
   mg_defaults(&P);
   P.gen = MG_GEN_EUCLIDEAN; P.scale = MG_SCALE_MINOR; P.seed = 42;
   dm_init(&DM); DM.fill[0] = 200; DM.fill[1] = 180; DM.x = 64; DM.y = 128;
   load_settings();
+  for (int i = 0; i < 3; i++) led_key(MUTE_KEYS[i], drum_mute[i]);
   apply_clock();
   regen();
   clear(BLACK);
@@ -282,10 +287,12 @@ void loop(void) {
       else if ((st & 0xF0) == 0x80 || ((st & 0xF0) == 0x90 && b == 0)) midi_send(st, a, b);
     } }
     for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) {
+      int mp = mute_part_of_key(k);
+      if (mp >= 0) { drum_mute[mp] = !drum_mute[mp]; led_key(k, drum_mute[mp]); show_popup(mp == 0 ? "KICK" : mp == 1 ? "SNARE" : "HAT", drum_mute[mp] ? "MUTED" : "ON"); dirty = 1; continue; }
       midi_note_on(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k), 100);
       if (k < 12) { P.key = (uint8_t)k; regen(); dirty = 1; }
     }
-    for (int k = 0; k < KEY_COUNT; k++) if (key_released(k)) midi_note_off(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k));
+    for (int k = 0; k < KEY_COUNT; k++) if (key_released(k) && mute_part_of_key(k) < 0) midi_note_off(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k));
   }
   static uint32_t last_draw; static uint32_t last_step = 99;
   if (dirty || tick32 / 2 != last_step || millis() - last_draw > 250) { draw(); last_draw = millis(); last_step = tick32 / 2; }

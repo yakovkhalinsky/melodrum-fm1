@@ -232,7 +232,8 @@ static void draw_lane(void) {
   int cur = (int)(tick32 / 2);
   text(2, 186, "K", DIM, FONT_SMALL); text(2, 196, "S", DIM, FONT_SMALL); text(2, 206, "H", DIM, FONT_SMALL);
   for (int s2 = 0; s2 < 32; s2++) for (int part = 0; part < 3; part++)
-    if (drum_hits[s2] & (1u << part)) rect(ROLL_X + s2 * 6 + 1, 188 + part * 10, 4, 4, s2 == cur ? ACCENT : WHITE);
+    if (drum_mute[part]) { if (drum_hits[s2] & (1u << part)) rect(ROLL_X + s2 * 6 + 1, 188 + part * 10, 4, 4, SHADE); }
+    else if (drum_hits[s2] & (1u << part)) rect(ROLL_X + s2 * 6 + 1, 188 + part * 10, 4, 4, s2 == cur ? ACCENT : WHITE);
     else rect(ROLL_X + s2 * 6 + 2, 189 + part * 10, 2, 2, MID);
 }
 /* the identity as the device reports it: build.py defines FELUCCA_ID for

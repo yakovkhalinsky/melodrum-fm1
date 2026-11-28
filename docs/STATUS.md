@@ -119,6 +119,14 @@ the melody too, since both share the step grid. All of it persists
 he flashed v0.7 himself via the web installer from Windows.
 Identity FM-1_31418; code 103/567 KiB; emulator redeployed.
 
+**2026-11-28 (v0.9): key mutes.** The group of three black keys in the
+upper octave — F#4 / G#4 / A#4 (keys 13/15/17, the top row) — now toggle
+kick / snare / hat mutes instead of playing notes: the key's LED lights
+while its part is muted, a popup confirms, the drum-lane row greys out,
+and the state persists (ME06 spare bits, no format bump). The upper
+group was chosen so the bottom octave's root-setting keys are untouched.
+Identity FM-1_31419; code 103/567 KiB; emulator redeployed.
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [ ] Re-capture hub card screenshot after the flash, then submit
