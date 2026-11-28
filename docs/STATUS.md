@@ -146,6 +146,12 @@ stopped, so mutes were dead during playback — v1.0 handles mutes and
 STEP editing live. Settings ME07 (XOX patterns saved; older saves do
 not carry over). Code 104/567 KiB; emulator redeployed.
 
+**2026-11-28 (v1.1, FM-1_31411): key backlight.** At Yakov's request,
+setup() now calls the platform's led_backlight(1): every key and
+button glows dimly, so unselected keys stay readable; selected steps
+and active mutes still light at full brightness on top of it. One
+functional line; settings stay ME07, so v1.0 saves carry over.
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [x] Hub card screenshot re-captured from v0.8 after the flash

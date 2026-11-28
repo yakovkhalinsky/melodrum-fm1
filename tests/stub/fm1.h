@@ -14,7 +14,7 @@ enum { BTN_OCT_DOWN, BTN_OCT_UP, BTN_FX, BTN_SEL, BTN_ENV, BTN_LFO, BTN_EDIT, BT
 int button_held(int b); int button_pressed(int b); int button_released(int b);
 enum { ENC_SELECT, ENC_ALGORITHM, ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4, ENC_PRESETS, ENC_COUNT };
 int32_t encoder(int e); uint32_t master_knob(void);
-void led_key(int k, int on); void led_button(int b, int on);
+void led_key(int k, int on); void led_backlight(int level); void led_button(int b, int on);
 #define SCREEN_W 240
 #define SCREEN_H 240
 #define BLACK 0x0000u

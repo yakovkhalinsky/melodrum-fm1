@@ -6,7 +6,7 @@ the hub does not list untested firmwares.
 - **Name:** MELODRUM
 - **By:** Yakov Khalinsky
 - **Licence:** GPL-3.0
-- **Identity (as the device reports it):** FM-1_31410
+- **Identity (as the device reports it):** FM-1_31411
 - **Card image:** `docs/design/hub-card-screen.png` (screen screenshot,
   per the hub's house style; re-captured from the v0.8 firmware after
   the first flash, 2026-11-28 — regenerate any time with

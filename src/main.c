@@ -1,4 +1,4 @@
-/* main.c — Melodrum v1.0: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v1.1: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -188,6 +188,7 @@ void setup(void) {
   P.gen = MG_GEN_EUCLIDEAN; P.scale = MG_SCALE_MINOR; P.seed = 42;
   dm_init(&DM); DM.fill[0] = 200; DM.fill[1] = 180; DM.x = 64; DM.y = 128;
   load_settings();
+  led_backlight(1); /* every key glows dimly, so unselected keys stay readable */
   for (int i = 0; i < 3; i++) led_key(MUTE_KEYS[i], drum_mute[i]);
   apply_clock();
   regen();

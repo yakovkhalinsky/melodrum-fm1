@@ -12,7 +12,7 @@ int button_held(int b) { (void)b; return 0; }
 int button_pressed(int b) { if (b == BTN_PLAY && !play_done && now_ms > 2000) { play_done = 1; return 1; } return 0; } /* after the boot splash times out */
 int button_released(int b) { (void)b; return 0; }
 int32_t encoder(int e) { (void)e; return 0; } uint32_t master_knob(void) { return 512; }
-void led_key(int k, int on) { (void)k; (void)on; } void led_button(int b, int on) { (void)b; (void)on; }
+void led_key(int k, int on) { (void)k; (void)on; } void led_backlight(int level) { (void)level; } void led_button(int b, int on) { (void)b; (void)on; }
 void clear(uint16_t c) { (void)c; } void pixel(int x, int y, uint16_t c) { (void)x; (void)y; (void)c; }
 void rect(int x, int y, int w, int h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
 int text(int x, int y, const char *s, uint16_t c, int f) { (void)y; (void)s; (void)c; (void)f; return x; }
