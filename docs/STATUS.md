@@ -127,6 +127,13 @@ and the state persists (ME06 spare bits, no format bump). The upper
 group was chosen so the bottom octave's root-setting keys are untouched.
 Identity FM-1_31419; code 103/567 KiB; emulator redeployed.
 
+**Panel reservations (Yakov, 28 Nov 2026):** the FX button is RESERVED
+for future effects work — do not assign it. The LFO button is the
+designated home for the planned XOX step page. Mutes moved to the first
+(leftmost) group of three black keys in the mute build awaiting release
+(identity choice pending: v1.0 / FM-1_31410 vs next series FM-1_31420,
+both stems confirmed free).
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [x] Hub card screenshot re-captured from v0.8 after the flash
