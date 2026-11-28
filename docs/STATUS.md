@@ -24,6 +24,22 @@ specified for rect/line primitives (foma has no bitmap API), ABOUT view +
 hub listing text drafted. Awaiting Yakov's pick — brief:
 docs/briefs/2026-11-28-design-colours-icon-boot.md.
 
+**2026-11-28 (later): v0.3 built.** GEN + DRUM parameter pages and settings
+load-on-boot, per Yakov's pick. EDIT cycles MAIN → GEN → DRUM, HOME returns.
+GEN page knobs follow the generator (Euclid: pulses/steps/rotate/pitch mode;
+Markov: order/source/density/gate; Contour: direction/octaves/density/gate;
+Random: density/gate/velocity/octave). DRUM page: FILL A, FILL B, CHAOS,
+pattern SET (Grids2/Classic) on knobs; SEL cycles channel A part
+(kick/snare/hat), ARP cycles channel B (snare/hat/kick/accent) — this also
+makes the hat reachable, which it wasn't in v0.1/v0.2 (modes were fixed
+kick+snare). OCT ± shifts the octave window on any page. Settings now load
+on boot (magic-tagged "ME03" record covering all parameters; SAVE writes
+it). firmware.json version 0.3 → identity FM-1_31413; fwsc code 65/567 KiB;
+host tests pass; emulator redeployed. Note: with CHAOS > 0 the drum lane is
+the base pattern, not an exact preview (chaos re-rolls per loop on-device).
+main.c is 361 lines — splitting the pages into a ui.c is the next tidy-up
+candidate if it grows again.
+
 Not done yet:
 - [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
