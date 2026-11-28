@@ -108,7 +108,7 @@ Identity FM-1_31417; code 102/567 KiB, RAM 21/96 KiB; emulator redeployed
 — the synth is hearable there (Switch on, PLAY).
 
 Not done yet (all need the hardware / Yakov):
-- [ ] First flash + on-device check — docs/FLASHING.md.
+- [ ] First flash + on-device check — docs/FLASHING.md. (Yakov's unit is an original FM-1, so the UC25HQ80 newer-chip caveat likely doesn't apply.)
 - [ ] Re-capture hub card screenshot after the flash, then submit
       docs/hub-listing.md to the Firmware Hub.
 - [ ] Note-off edge cases from hardware testing (plan brief risk 6).

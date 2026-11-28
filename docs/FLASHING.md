@@ -15,6 +15,8 @@ from a checkout that has built it.
    broke some older firmwares. Current foma accepts it, and Melodrum is
    built on current foma — but if the installer reports a chip it doesn't
    like, **stop** and note the JEDEC id; don't force it.
+   (Yakov's unit is an original FM-1 — his assessment, 2026-11-28 — so
+   this newer-chip caveat most likely doesn't apply to it at all.)
 
 ## Install (any one route)
 
