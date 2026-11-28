@@ -18,6 +18,10 @@ from a checkout that has built it.
    (Yakov's unit is an original FM-1 — his assessment, 2026-11-28 — so
    this newer-chip caveat most likely doesn't apply to it at all.)
 
+**Hosted flasher:** yakov.khalinsky.com/melodrum/fm-1/flash/ is a copy of
+foma's `build/web` (Emulator / Install / Rescue) bundling the then-current
+.fwsc — refresh that copy in the site repo on each release.
+
 ## Install (any one route)
 
 - **foma dev page:** in a foma checkout with Melodrum's `src/` +
