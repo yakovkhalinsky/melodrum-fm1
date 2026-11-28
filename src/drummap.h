@@ -29,6 +29,10 @@ typedef struct {
 void dm_init(dm_t *d);
 /* Advance one step. Fills ev (max 2), returns event count. */
 int dm_on_clock(dm_t *d, dm_event_t *ev);
+/* Overlay a 16-step XOX pattern onto a precomputed 32-step hits array for
+ * one part (bit = 1<<part, bit3 = accent): the pattern loops twice over
+ * the cycle and replaces that part's DrumMap hits outright. */
+void dm_xox_overlay(uint8_t hits[32], int part, uint16_t steps, uint16_t acc);
 uint8_t dm_read_map(const dm_t *d, uint8_t step, uint8_t part, uint8_t x, uint8_t y);
 
 #endif

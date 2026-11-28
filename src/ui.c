@@ -215,6 +215,28 @@ void synth_adjust(int i, int e) {
   else f = i == 0 ? &SYN.atk : i == 1 ? &SYN.dec : i == 2 ? &SYN.sus : &SYN.rel;
   *f = (uint8_t)clampi((int)*f + e * 4, 0, 255);
 }
+/* STEP page (ARP opens it): two XOX channels edited with the white keys.
+ * Knobs mirror the DRUM MIX bank (levels + accent velocity). */
+void step_adjust(int i, int e) {
+  char val[16];
+  if (i == 3) { DCT.acc = (uint8_t)clampi(DCT.acc + e * 2, 60, 127); numval(val, DCT.acc); show_popup("ACC VEL", val); }
+  else { DCT.lvl[i] = (uint8_t)clampi(DCT.lvl[i] + e * 4, 0, 255); numval(val, DCT.lvl[i]); show_popup(i == 0 ? "KICK LVL" : i == 1 ? "SNARE LVL" : "HAT LVL", val); }
+}
+static void draw_step_grid(void) {
+  int cur = (int)((tick32 / 2) & 15);
+  for (int ch = 0; ch < 2; ch++) {
+    int y = ch == 0 ? 66 : 122;
+    text(8, y - 14, ch == 0 ? "KICK" : "SNARE", ch == xox_ch ? WHITE : DIM, FONT_SMALL);
+    if (!xox[ch]) text(64, y - 14, "(DRUMMAP - ADD A STEP)", DIM, FONT_SMALL);
+    for (int st = 0; st < 16; st++) {
+      int x = 8 + st * 13 + (st / 4) * 3;
+      int on = (int)((xox[ch] >> st) & 1), acc = (int)((xox_acc[ch] >> st) & 1);
+      if (on) rect(x, y, 11, 32, acc ? MELO : ch == xox_ch ? WHITE : MID);
+      else { rect(x, y, 11, 2, SHADE); rect(x, y + 30, 11, 2, SHADE); rect(x, y, 2, 32, SHADE); rect(x + 9, y, 2, 32, SHADE); }
+      if (st == cur && playing) { rect(x - 1, y - 3, 13, 2, ACCENT); rect(x - 1, y + 33, 13, 2, ACCENT); }
+    }
+  }
+}
 static void draw_param_page(int kind) {
   for (int i = 0; i < 4; i++) {
     char label[12], val[16]; int frac = 0;
@@ -313,6 +335,13 @@ void draw(void) {
     draw_param_page(3);
     text(8, 196, "ENV BTN: BANK   ALGO KNOB: WAVE", DIM, FONT_SMALL);
     text(8, 216, "MONO PREVIEW VOICE - MIDI IS CH 1", DIM, FONT_SMALL);
+  } else if (page == 5) {
+    rect(8, 35, 6, 6, DRUMC); text(20, 32, "STEP", WHITE, FONT_SMALL);
+    text(72, 32, xox_ch ? "SNARE" : "KICK", DRUMC, FONT_SMALL);
+    text(140, 32, "B:", DIM, FONT_SMALL); text(164, 32, PART_NAMES[DM.mode[1] % 4], WHITE, FONT_SMALL);
+    draw_step_grid();
+    draw_lane();
+    text(8, 224, "KEYS:STEP SEL:CH ARP:B ALGO:SWING", DIM, FONT_SMALL);
   } else {
     rect(8, 35, 6, 6, GENC); text(20, 32, "SYS", WHITE, FONT_SMALL);
     text(64, 32, clock_ext ? "FOLLOWING MIDI CLOCK" : "OWN TEMPO", DIM, FONT_SMALL);

@@ -69,6 +69,17 @@ int main(void) {
     printf("ok: %s (%d events)\n", cases[k].name, idx);
   }
 
+  /* XOX overlay: replaces one part's hits, loops twice, carries accents */
+  { uint8_t hits[32]; for (int i = 0; i < 32; i++) hits[i] = 7;
+    dm_xox_overlay(hits, 0, 0x8001, 0x0001);
+    int ok = hits[0] == 15 && hits[1] == 6 && hits[15] == 7 && hits[16] == 15 && hits[31] == 7 && hits[17] == 6;
+    CHECK(ok, "xox overlay kick");
+    dm_xox_overlay(hits, 1, 0x0000, 0x0000);
+    ok = hits[0] == 13 && hits[15] == 5;
+    CHECK(ok, "xox overlay snare clear");
+    printf("ok: xox overlay\n");
+  }
+
   printf(fails ? "FAILED (%d)\n" : "ALL PASS\n", fails);
   return fails ? 1 : 0;
 }

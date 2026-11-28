@@ -57,3 +57,14 @@ int dm_on_clock(dm_t *d, dm_event_t *ev) {
   if (++d->step > 31) d->step = 0;
   return n;
 }
+
+void dm_xox_overlay(uint8_t hits[32], int part, uint16_t steps, uint16_t acc) {
+  uint8_t bit = (uint8_t)(1u << part);
+  for (int s = 0; s < 32; s++) {
+    hits[s] = (uint8_t)(hits[s] & ~bit);
+    if ((steps >> (s & 15)) & 1) {
+      hits[s] = (uint8_t)(hits[s] | bit);
+      hits[s] = (uint8_t)((hits[s] & ~8) | (((acc >> (s & 15)) & 1) << 3));
+    }
+  }
+}

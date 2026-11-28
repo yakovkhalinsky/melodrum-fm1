@@ -128,11 +128,23 @@ group was chosen so the bottom octave's root-setting keys are untouched.
 Identity FM-1_31419; code 103/567 KiB; emulator redeployed.
 
 **Panel reservations (Yakov, 28 Nov 2026):** the FX button is RESERVED
-for future effects work — do not assign it. The LFO button is the
-designated home for the planned XOX step page. Mutes moved to the first
-(leftmost) group of three black keys in the mute build awaiting release
-(identity choice pending: v1.0 / FM-1_31410 vs next series FM-1_31420,
-both stems confirmed free).
+for future effects work — do not assign it. (An earlier note here named
+LFO as the XOX home; Yakov then chose ARP instead — see v1.0.)
+
+**2026-11-28 (v1.0, FM-1_31410): XOX step sequencer + mute move.** ARP
+now opens a STEP page (sixth page in the EDIT cycle): two XOX channels
+(kick, snare), 16 steps edited with the 16 white keys — press cycles
+off → on → accent → off, key LEDs mirror the selected channel's steps,
+SEL flips channel, ARP (on the page) cycles DrumMap channel B as
+before, ALGORITHM is swing, knobs are levels + accent velocity. A
+channel with any step set replaces DrumMap for that part (the 16 steps
+loop twice over the 32-step cycle); clear all its steps and DrumMap
+takes over again. Hat always stays on DrumMap. Mutes moved to the
+first (leftmost) group of three black keys (F#3/G#3/A#3) as Yakov
+asked, and a v0.9 bug is fixed: its key handling only ran while
+stopped, so mutes were dead during playback — v1.0 handles mutes and
+STEP editing live. Settings ME07 (XOX patterns saved; older saves do
+not carry over). Code 104/567 KiB; emulator redeployed.
 
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.

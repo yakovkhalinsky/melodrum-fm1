@@ -6,7 +6,7 @@ the hub does not list untested firmwares.
 - **Name:** MELODRUM
 - **By:** Yakov Khalinsky
 - **Licence:** GPL-3.0
-- **Identity (as the device reports it):** FM-1_31419
+- **Identity (as the device reports it):** FM-1_31410
 - **Card image:** `docs/design/hub-card-screen.png` (screen screenshot,
   per the hub's house style; re-captured from the v0.8 firmware after
   the first flash, 2026-11-28 — regenerate any time with
@@ -23,7 +23,7 @@ the hub does not list untested firmwares.
 
 > Melogen writes the tune — Random, Markov, Euclidean and Contour
 > generators in 12 scales — and DrumMap, the Grids pattern map, plays
-> kick, snare and hat underneath. Both go out as MIDI over USB (melody
+> kick, snare and hat underneath — or tap in your own kick and snare patterns on the XOX step page (ARP), while the hat stays generative. Both go out as MIDI over USB (melody
 > ch 1, drums ch 10), with a tiny preview voice so it makes sound on its
 > own. It follows external MIDI clock (USB/TRS/BLE) or sends its own,
 > and every parameter is on the panel: four pages of knobs, settings

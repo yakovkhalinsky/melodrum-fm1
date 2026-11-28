@@ -1,4 +1,4 @@
-/* main.c — Melodrum v0.9: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v1.0: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -86,9 +86,15 @@ static int32_t synth_step(void) {
 }
 static struct { int32_t env; uint32_t phase, inc; int kind; int32_t mul; } drum_voice; /* kind: 0 kick 1 snare 2 hat */
 drumctl_t DCT = { { 255, 255, 255 }, 127, 45, 128, 128, 128, 0 }; /* lvl[3], acc vel, kick tune, k/s/h decay, swing */
-uint8_t drum_mute[3]; /* key mutes: the group of three black keys F#4/G#4/A#4 (keys 13/15/17) */
-static const int MUTE_KEYS[3] = { 13, 15, 17 };
+uint8_t drum_mute[3]; /* key mutes: the first group of three black keys, top left — F#3/G#3/A#3 (keys 1/3/5) */
+uint16_t xox[2], xox_acc[2]; /* XOX step patterns (kick, snare): a channel with any step set replaces DrumMap for that part */
+uint8_t xox_ch;              /* STEP page: channel being edited */
+static const int WHITE_KEYS[16] = { 0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26 }; /* the 16 white keys = 16 steps */
+static const int MUTE_KEYS[3] = { 1, 3, 5 };
 static int mute_part_of_key(int k) { for (int i = 0; i < 3; i++) if (MUTE_KEYS[i] == k) return i; return -1; }
+static int try_mute_key(int k) { int mp = mute_part_of_key(k); if (mp < 0) return 0;
+  drum_mute[mp] = !drum_mute[mp]; led_key(k, drum_mute[mp]);
+  show_popup(mp == 0 ? "KICK" : mp == 1 ? "SNARE" : "HAT", drum_mute[mp] ? "MUTED" : "ON"); return 1; }
 static int step_adj(uint32_t fired) { /* swing: odd 16ths late — step 1 of each 4 lasts longer, step 3 shorter */
   int sw = (DCT.swing * 2) / 255;
   return (fired % 4 == 1) ? sw : (fired % 4 == 3) ? -sw : 0;
@@ -132,6 +138,8 @@ void compute_drum_hits(void) {
     for (int i = 0; i < n; i++) { m |= (uint8_t)(1u << (ev[i].part < 3 ? ev[i].part : 0)); if (ev[i].accent) m |= 8; }
     drum_hits[s] = m;
   }
+  if (xox[0]) dm_xox_overlay(drum_hits, 0, xox[0], xox_acc[0]);
+  if (xox[1]) dm_xox_overlay(drum_hits, 1, xox[1], xox_acc[1]);
 }
 void regen(void) { pattern_n = mg_generate(&P, pattern, pattern_n, pattern, MG_MAX_NOTES); compute_drum_hits(); }
 
@@ -139,8 +147,8 @@ typedef struct { uint32_t magic, seed, bpm; uint8_t gen, scale, key, oct_lo, oct
                  uint8_t pulses, steps, rotation, pitch_mode, order, source, direction, octaves;
                  uint8_t x, y, f0, f1, chaos, pattern_set, mode0, mode1;
                  uint16_t density, gate64; uint8_t velocity, clock_ext, sync_out, notes_in; uint16_t length64, pad;
-                 uint8_t cutoff, reso, fenv, fdec, atk, dec, sus, rel, wave; uint8_t lvl0, lvl1, lvl2, acc, tune, kdec, sdec, hdec, swing, spad[2]; } saved_t;
-#define SAVE_MAGIC 0x4D453036u /* "ME06" */
+                 uint8_t cutoff, reso, fenv, fdec, atk, dec, sus, rel, wave; uint8_t lvl0, lvl1, lvl2, acc, tune, kdec, sdec, hdec, swing, spad0; uint16_t xox0, xox1, xa0, xa1; } saved_t;
+#define SAVE_MAGIC 0x4D453037u /* "ME07" */
 int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static void save_settings(void) {
   saved_t v = { SAVE_MAGIC, P.seed, bpm, P.gen, P.scale, P.key, P.oct_lo, P.oct_hi,
@@ -148,7 +156,7 @@ static void save_settings(void) {
                 DM.x, DM.y, DM.fill[0], DM.fill[1], DM.chaos, DM.pattern_set, DM.mode[0], DM.mode[1],
                 P.density_q16, P.gate64, P.velocity, (uint8_t)clock_ext, (uint8_t)sync_out, (uint8_t)notes_in, P.length64, (uint16_t)(ble_on ? 1 : 0),
                 SYN.cutoff, SYN.reso, SYN.fenv, SYN.fdec, SYN.atk, SYN.dec, SYN.sus, SYN.rel, SYN.wave,
-                DCT.lvl[0], DCT.lvl[1], DCT.lvl[2], DCT.acc, DCT.tune, DCT.kdec, DCT.sdec, DCT.hdec, DCT.swing, { (uint8_t)(drum_mute[0] | (drum_mute[1] << 1) | (drum_mute[2] << 2)), 0 } };
+                DCT.lvl[0], DCT.lvl[1], DCT.lvl[2], DCT.acc, DCT.tune, DCT.kdec, DCT.sdec, DCT.hdec, DCT.swing, (uint8_t)(drum_mute[0] | (drum_mute[1] << 1) | (drum_mute[2] << 2)), xox[0], xox[1], xox_acc[0], xox_acc[1] };
   settings_save(&v, sizeof v);
 }
 static void load_settings(void) {
@@ -172,7 +180,8 @@ static void load_settings(void) {
   DCT.lvl[0] = v.lvl0; DCT.lvl[1] = v.lvl1; DCT.lvl[2] = v.lvl2;
   DCT.acc = (uint8_t)clampi(v.acc, 60, 127); DCT.tune = (uint8_t)clampi(v.tune, 30, 60);
   DCT.kdec = v.kdec; DCT.sdec = v.sdec; DCT.hdec = v.hdec; DCT.swing = v.swing;
-  drum_mute[0] = v.spad[0] & 1; drum_mute[1] = (v.spad[0] >> 1) & 1; drum_mute[2] = (v.spad[0] >> 2) & 1;
+  drum_mute[0] = v.spad0 & 1; drum_mute[1] = (v.spad0 >> 1) & 1; drum_mute[2] = (v.spad0 >> 2) & 1;
+  xox[0] = v.xox0; xox[1] = v.xox1; xox_acc[0] = v.xa0; xox_acc[1] = v.xa1;
 }
 void setup(void) {
   mg_defaults(&P);
@@ -189,7 +198,15 @@ static void audio_step(uint32_t frames_per_beat) {
   /* notes starting at this 32nd tick */
   uint32_t start64 = tick32 * 8;
   for (int i = 0; i < pattern_n; i++) if (pattern[i].start64 == start64) trigger_melo(&pattern[i], frames_per_beat);
-  if ((tick32 & 1) == 0) { dm_event_t ev[2]; int n = dm_on_clock(&DM, ev); for (int i = 0; i < n; i++) trigger_drum(&ev[i]); }
+  if ((tick32 & 1) == 0) {
+    dm_event_t ev[2]; int n = dm_on_clock(&DM, ev);
+    int s16 = (int)((tick32 / 2) & 15);
+    for (int part = 0; part < 2; part++) if (xox[part] && ((xox[part] >> s16) & 1)) {
+      dm_event_t xe; xe.ch = (uint8_t)part; xe.part = (uint8_t)part; xe.accent = (uint8_t)((xox_acc[part] >> s16) & 1);
+      trigger_drum(&xe);
+    }
+    for (int i = 0; i < n; i++) { int p2 = ev[i].part < 3 ? ev[i].part : 0; if (p2 < 2 && xox[p2]) continue; trigger_drum(&ev[i]); }
+  }
   tick32 = (tick32 + 1) % pattern_ticks();
 }
 
@@ -255,7 +272,7 @@ void loop(void) {
   if (button_pressed(BTN_REC)) { P.seed = random32() | 1; regen(); show_popup("SEED", 0); dirty = 1; }
   if (button_pressed(BTN_SAVE)) { save_settings(); show_popup("SAVED", 0); dirty = 1; }
   int32_t e;
-  if (button_pressed(BTN_EDIT)) { page = (page + 1) % 5; show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : page == 3 ? "SYNTH" : page == 4 ? "SYS" : "MAIN", 0); dirty = 1; }
+  if (button_pressed(BTN_EDIT)) { page = (page + 1) % 6; show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : page == 3 ? "SYNTH" : page == 4 ? "SYS" : page == 5 ? "STEP" : "MAIN", 0); dirty = 1; }
   if (button_pressed(BTN_HOME)) { if (page == 0) about = 1; else page = 0; dirty = 1; }
   { int ou = button_pressed(BTN_OCT_UP), od = button_pressed(BTN_OCT_DOWN);
     if (ou || od) {
@@ -263,11 +280,16 @@ void loop(void) {
     int lo = clampi(P.oct_lo + d, 1, 5); P.oct_lo = (uint8_t)lo; P.oct_hi = (uint8_t)(lo + 1); regen(); show_popup("OCTAVE", 0); dirty = 1;
     } }
   if (page == 2 && button_pressed(BTN_ENV)) { drum_bank_toggle(); dirty = 1; }
-  if (page == 2 && (e = encoder(ENC_ALGORITHM)) != 0) { char sb[8]; DCT.swing = (uint8_t)clampi((int)DCT.swing + (int)e * 4, 0, 255); { int n = 0; format_int(sb, (DCT.swing * 100) / 255); while (sb[n]) n++; sb[n] = '%'; sb[n + 1] = 0; } show_popup("SWING", sb); dirty = 1; }
+  if ((page == 2 || page == 5) && (e = encoder(ENC_ALGORITHM)) != 0) { char sb[8]; DCT.swing = (uint8_t)clampi((int)DCT.swing + (int)e * 4, 0, 255); { int n = 0; format_int(sb, (DCT.swing * 100) / 255); while (sb[n]) n++; sb[n] = '%'; sb[n + 1] = 0; } show_popup("SWING", sb); dirty = 1; }
   if (page == 3 && button_pressed(BTN_ENV)) { synth_bank_toggle(); dirty = 1; }
   if (page == 3 && (e = encoder(ENC_ALGORITHM)) != 0) { SYN.wave = (uint8_t)((SYN.wave + (e > 0 ? 1 : 3)) & 3); show_popup("WAVE", WAVE_NAMES[SYN.wave & 3]); dirty = 1; }
   if (page == 2 && button_pressed(BTN_SEL)) { DM.mode[0] = (uint8_t)((DM.mode[0] + 1) % 3); compute_drum_hits(); show_popup("A", PART_NAMES[DM.mode[0]]); dirty = 1; }
-  if (page == 2 && button_pressed(BTN_ARP)) { DM.mode[1] = (uint8_t)((DM.mode[1] + 1) % 4); compute_drum_hits(); show_popup("B", PART_NAMES[DM.mode[1]]); dirty = 1; }
+  if (button_pressed(BTN_ARP)) {
+    if (page == 5) { DM.mode[1] = (uint8_t)((DM.mode[1] + 1) % 4); compute_drum_hits(); show_popup("B", PART_NAMES[DM.mode[1]]); }
+    else { page = 5; show_popup("STEP", xox_ch ? "SNARE" : "KICK"); }
+    dirty = 1;
+  }
+  if (page == 5 && button_pressed(BTN_SEL)) { xox_ch = (uint8_t)(xox_ch ^ 1); show_popup("XOX", xox_ch ? "SNARE" : "KICK"); dirty = 1; }
   if ((e = encoder(ENC_SELECT)) != 0) { P.gen = (uint8_t)((P.gen + (e > 0 ? 1 : 3)) & 3); regen(); show_popup(GEN_NAMES[P.gen & 3], 0); dirty = 1; }
   if ((e = encoder(ENC_PRESETS)) != 0) { P.scale = (uint8_t)((P.scale + (e > 0 ? 1 : MG_SCALE_COUNT - 1)) % MG_SCALE_COUNT); regen(); show_popup(SCALE_NAMES[P.scale % MG_SCALE_COUNT], 0); dirty = 1; }
   if (page == 0) {
@@ -277,9 +299,21 @@ void loop(void) {
     if ((e = encoder(ENC_KNOB4)) != 0) { int v = (int)bpm + (int)e; bpm = (uint32_t)(v < 40 ? 40 : v > 240 ? 240 : v); clock_tempo(bpm * 100); dirty = 1; }
   } else {
     static const int KN[4] = { ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4 };
-    for (int k = 0; k < 4; k++) if ((e = encoder(KN[k])) != 0) { if (page == 1) gen_adjust(k, (int)e); else if (page == 2) drum_adjust(k, (int)e); else if (page == 3) synth_adjust(k, (int)e); else sys_adjust(k, (int)e); dirty = 1; }
+    for (int k = 0; k < 4; k++) if ((e = encoder(KN[k])) != 0) { if (page == 1) gen_adjust(k, (int)e); else if (page == 2) drum_adjust(k, (int)e); else if (page == 3) synth_adjust(k, (int)e); else if (page == 5) step_adjust(k, (int)e); else sys_adjust(k, (int)e); dirty = 1; }
   }
-  if (!playing) { /* keys play manually; bottom octave also sets the root */
+  if (page == 5) { /* STEP page: mutes + the white keys edit steps — live while playing too */
+    for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) {
+      if (try_mute_key(k)) { dirty = 1; continue; }
+      for (int i = 0; i < 16; i++) if (WHITE_KEYS[i] == k) {
+        uint16_t m = (uint16_t)(1u << i);
+        if (!(xox[xox_ch] & m)) xox[xox_ch] = (uint16_t)(xox[xox_ch] | m);
+        else if (!(xox_acc[xox_ch] & m)) xox_acc[xox_ch] = (uint16_t)(xox_acc[xox_ch] | m);
+        else { xox[xox_ch] = (uint16_t)(xox[xox_ch] & (uint16_t)~m); xox_acc[xox_ch] = (uint16_t)(xox_acc[xox_ch] & (uint16_t)~m); }
+        led_key(k, (xox[xox_ch] & m) ? 1 : 0);
+        compute_drum_hits(); dirty = 1;
+      }
+    }
+  } else if (!playing) { /* keys play manually; bottom octave also sets the root */
   { uint8_t st, a, b;
     while (midi_read(&st, &a, &b)) {
       if (!notes_in) continue;
@@ -287,13 +321,19 @@ void loop(void) {
       else if ((st & 0xF0) == 0x80 || ((st & 0xF0) == 0x90 && b == 0)) midi_send(st, a, b);
     } }
     for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) {
-      int mp = mute_part_of_key(k);
-      if (mp >= 0) { drum_mute[mp] = !drum_mute[mp]; led_key(k, drum_mute[mp]); show_popup(mp == 0 ? "KICK" : mp == 1 ? "SNARE" : "HAT", drum_mute[mp] ? "MUTED" : "ON"); dirty = 1; continue; }
+      if (try_mute_key(k)) { dirty = 1; continue; }
       midi_note_on(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k), 100);
       if (k < 12) { P.key = (uint8_t)k; regen(); dirty = 1; }
     }
     for (int k = 0; k < KEY_COUNT; k++) if (key_released(k) && mute_part_of_key(k) < 0) midi_note_off(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k));
+  } else { /* playing, other pages: the mutes stay live */
+    for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k) && try_mute_key(k)) dirty = 1;
   }
+  { static int led_page = -1, led_ch = -1; /* white-key LEDs mirror the STEP pattern on its page */
+    if (led_page != page || (page == 5 && led_ch != (int)xox_ch)) {
+      for (int i = 0; i < 16; i++) led_key(WHITE_KEYS[i], page == 5 && ((xox[xox_ch] >> i) & 1));
+      led_page = page; led_ch = xox_ch;
+    } }
   static uint32_t last_draw; static uint32_t last_step = 99;
   if (dirty || tick32 / 2 != last_step || millis() - last_draw > 250) { draw(); last_draw = millis(); last_step = tick32 / 2; }
 }
