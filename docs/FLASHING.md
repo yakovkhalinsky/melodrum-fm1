@@ -20,7 +20,12 @@ from a checkout that has built it.
 
 **Hosted flasher:** yakov.khalinsky.com/melodrum/fm-1/flash/ is a copy of
 foma's `build/web` (Emulator / Install / Rescue) bundling the then-current
-.fwsc — refresh that copy in the site repo on each release.
+.fwsc — refresh that copy in the site repo on each release,
+then re-apply the navigation patch to its `index.html`: add
+`<a href="/melodrum/fm-1/">← Melodrum home</a>` as the first item of
+the header `<nav>`, and a `Cheat sheet` link (class `source`, href
+`/melodrum/fm-1/cheat-sheet/`) in the header `.end` div before the
+foma Source link — so visitors can always get back.
 
 ## Install (any one route)
 
