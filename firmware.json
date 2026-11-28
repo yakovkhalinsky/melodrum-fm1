@@ -1,10 +1,11 @@
 {
   "name": "MELODRUM",
-  "version": "0.5",
+  "version": "0.6",
   "identity": "FM-1_3141",
   "options": {
     "usb_audio": false,
     "trs_midi": true,
-    "midi_clock": true
+    "midi_clock": true,
+    "bluetooth": true
   }
 }

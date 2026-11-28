@@ -27,6 +27,7 @@ static clock_event_t evbuf[40]; static int ck_running, ck_pstart, ck_pstop; stat
 void clock_follow(int f) { (void)f; } void clock_send(int o) { (void)o; } void clock_tempo(uint32_t b) { (void)b; }
 void clock_start(void) { ck_pstart = 1; } void clock_continue(void) { } void clock_stop(void) { ck_pstop = 1; }
 uint32_t clock_bpm(void) { return 12000; }
+int bt_enable(int f) { (void)f; return 0; }
 int clock_events(const clock_event_t **ev) {
   int n = 0;
   if (ck_pstart) { evbuf[n].at = 0; evbuf[n].what = CLOCK_START; n++; ck_pstart = 0; ck_running = 1; ck_acc = 0; }

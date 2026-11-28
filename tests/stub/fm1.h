@@ -37,6 +37,8 @@ typedef struct { uint16_t at; uint8_t what; } clock_event_t;
 void clock_follow(int from); void clock_send(int on); void clock_tempo(uint32_t bpm100);
 void clock_start(void); void clock_continue(void); void clock_stop(void);
 int clock_events(const clock_event_t **ev); uint32_t clock_bpm(void);
+#define BT_MIDI 2
+int bt_enable(int features); /* BLE MIDI: 0 off, BT_MIDI on */
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 #define SETTINGS_MAX 12276u
 int settings_load(void *p, uint32_t n); int settings_save(const void *p, uint32_t n);

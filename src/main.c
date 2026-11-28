@@ -1,4 +1,4 @@
-/* main.c — Melodrum v0.5: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v0.6: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -20,6 +20,7 @@ static volatile int tick24;           /* MIDI clock ticks (24/beat) toward the n
 static int clock_ext;                 /* 0: own tempo, 1: follow incoming MIDI clock */
 static int sync_out = 1;              /* send clock + transport out over USB */
 static int notes_in = 1;              /* MIDI in: notes thru + root-set when stopped */
+static int ble_on;                    /* BLE MIDI (GLO toggles); applied in loop via bt_enable */
 static uint32_t pattern_ticks(void) { return P.length64 / 8; } /* 32nd notes in the pattern */
 static uint32_t cur_bpm(void) { if (clock_ext) { uint32_t b = clock_bpm() / 100; if (b) return b; } return bpm; }
 static void apply_clock(void) { clock_follow(clock_ext ? MIDI_ANY : 0); clock_send(sync_out); clock_tempo(bpm * 100); }
@@ -76,7 +77,7 @@ static void save_settings(void) {
   saved_t v = { SAVE_MAGIC, P.seed, bpm, P.gen, P.scale, P.key, P.oct_lo, P.oct_hi,
                 P.pulses, P.steps, P.rotation, P.pitch_mode, P.order, P.source, P.direction, P.octaves,
                 DM.x, DM.y, DM.fill[0], DM.fill[1], DM.chaos, DM.pattern_set, DM.mode[0], DM.mode[1],
-                P.density_q16, P.gate64, P.velocity, (uint8_t)clock_ext, (uint8_t)sync_out, (uint8_t)notes_in, P.length64, 0 };
+                P.density_q16, P.gate64, P.velocity, (uint8_t)clock_ext, (uint8_t)sync_out, (uint8_t)notes_in, P.length64, (uint16_t)(ble_on ? 1 : 0) };
   settings_save(&v, sizeof v);
 }
 static void load_settings(void) {
@@ -93,7 +94,7 @@ static void load_settings(void) {
   DM.x = v.x; DM.y = v.y; DM.fill[0] = v.f0; DM.fill[1] = v.f1; DM.chaos = v.chaos;
   DM.pattern_set = v.pattern_set & 1; DM.mode[0] = v.mode0 % 3; DM.mode[1] = v.mode1 % 4;
   P.density_q16 = v.density; P.gate64 = (uint16_t)clampi(v.gate64, 8, 120); P.velocity = (uint8_t)clampi(v.velocity, 40, 127);
-  clock_ext = v.clock_ext & 1; sync_out = v.sync_out & 1; notes_in = v.notes_in & 1;
+  clock_ext = v.clock_ext & 1; sync_out = v.sync_out & 1; notes_in = v.notes_in & 1; ble_on = v.pad & 1;
   P.length64 = (uint16_t)clampi(v.length64, 256, 1024); if (P.length64 % 256) P.length64 = 512;
 }
 void setup(void) {
@@ -406,6 +407,7 @@ static void draw(void) {
     text(64, 32, clock_ext ? "FOLLOWING MIDI CLOCK" : "OWN TEMPO", DIM, FONT_SMALL);
     draw_param_page(2);
     text(8, 196, "LENGTH IN BEATS; CLOCK EXT = USB/TRS IN", DIM, FONT_SMALL);
+    text(8, 216, ble_on ? "BLE MIDI ON (GLO TOGGLES)" : "BLE MIDI OFF (GLO TOGGLES)", DIM, FONT_SMALL);
   }
   if ((int32_t)(popup_until - millis()) > 0) {
     rect(20, 96, 200, 44, BLACK); rect(20, 96, 200, 2, WHITE); rect(20, 138, 200, 2, WHITE);
@@ -434,6 +436,9 @@ void loop(void) {
     if (dirty || exit) draw();
     return;
   }
+  { static int ble_applied = -1;
+    if (ble_applied != ble_on) { bt_enable(ble_on ? BT_MIDI : 0); ble_applied = ble_on; } }
+  if (button_pressed(BTN_GLO)) { ble_on = !ble_on; show_popup("BLE", ble_on ? "ON" : "OFF"); dirty = 1; }
   if (button_pressed(BTN_PLAY)) {
     if (clock_ext) show_popup("EXT CLOCK", 0);
     else if (playing) clock_stop(); else clock_start();

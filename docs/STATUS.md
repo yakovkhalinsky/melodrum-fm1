@@ -72,6 +72,15 @@ any input exits. Also fixed: the v0.4 pattern LENGTH was not windowed in
 the piano roll (notes past step 32 were clipped) — the roll now follows
 the playhead window. Identity FM-1_31415; code 68/567 KiB; tests pass.
 
+**2026-11-28 (v0.6): BLE MIDI.** firmware.json bluetooth: true; **GLO**
+toggles BLE MIDI (bt_enable(BT_MIDI) applied in loop, so a settings-loaded
+ON state also takes effect at boot). BLE flows through the same
+midi_read/midi_send/clock paths as USB (clock follow MIDI_ANY includes
+BLE). Persisted in the ME04 record's pad bit 0 — no format bump needed.
+State shown on the SYS page. Cost: code 68 -> 100 KiB, RAM 14 -> 21 KiB
+(the BLE stack); still comfortable. Identity FM-1_31416; tests pass;
+emulator redeployed (BLE itself is hardware-only to verify).
+
 Not done yet:
 - [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
