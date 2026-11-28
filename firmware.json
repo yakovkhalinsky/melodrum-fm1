@@ -1,7 +1,7 @@
 {
   "name": "MELODRUM",
   "version": "0.1",
-  "identity": "FM-1_94",
+  "identity": "FM-1_3141",
   "options": {
     "usb_audio": false,
     "trs_midi": true,

@@ -125,7 +125,7 @@ warning above, keep the unit charged and plugged straight into the computer.
 1. **Not yet run on hardware / in the emulator UI** — the `.fwsc` built cleanly with
    the real JieLi toolchain (see Update), and the logic is host-verified, but nobody
    has flashed it or played it yet. First flash is Yakov's, with a Tessera backup first.
-2. **Identity `FM-1_94` is provisional** — confirm it's unclaimed on the FM-1 Firmware
+2. **Identity — resolved 2026-11-28:** the original `FM-1_94` stem was claimed on the Firmware Hub (Bytemania FM-1_94[1-9]); Yakov picked the free stem `FM-1_3141` (v0.1 reports FM-1_31411). ~~confirm it's unclaimed on the FM-1 Firmware~~
    Hub before sharing a build.
 3. **Flash-chip variant** (UC25HQ80) on Yakov's specific unit is unknown.
 4. **Second-core defect** noted by fm1-base docs: foma's standard build is fine for

@@ -1,0 +1,12 @@
+# Local patch to foma's tools/build.py (apply in the foma checkout used for
+# building; not shipped in the firmware). foma's felucca convention forces
+# product = FM-1_ + exactly 3 digits (2-digit project + minor-version digit).
+# Melodrum's hub identity stem is FM-1_3141 (Yakov's pick, 2026-11-28), so
+# allow longer digit stems. Safe: the .fwsc package encodes the product in
+# marker bytes with a 20-char limit (tools/fm1pkg_make.py) and the on-device
+# OTA identity field is 27 bytes (platform/src/ota.c) — FM-1_31411 is 10.
+--- a/tools/build.py
++++ b/tools/build.py
+@@
+-    if not re.fullmatch(r"FM-1_\\d{3}", c["product"]):
++    if not re.fullmatch(r"FM-1_\\d{3,}", c["product"]):

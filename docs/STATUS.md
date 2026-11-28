@@ -1,7 +1,7 @@
 # Status — Melodrum
 
 **2026-11-28: v0.1 built.** Real JieLi build produced `melodrum-0.1.fwsc`
-(identity FM-1_941; code 60/567 KiB, RAM 13/96 KiB). Host tests all pass
+(identity FM-1_31411 — stem changed 2026-11-28, see below; code 60/567 KiB, RAM 13/96 KiB). Host tests all pass
 (JS golden vectors for Melogen Random/Euclidean/Contour + DrumMap, Markov
 determinism, stub-platform smoke test of main.c).
 
@@ -19,7 +19,13 @@ emulator redeployed for review. Brief: docs/briefs/2026-11-28-ui-layout.md.
 Not done yet:
 - [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
-- [ ] Confirm identity FM-1_94 is unclaimed on the FM-1 Firmware Hub before sharing builds.
+- [x] Identity settled 2026-11-28: the provisional FM-1_94 stem was claimed
+      (Bytemania holds FM-1_94[1-9] on the Firmware Hub, sloopDX FM-1_940);
+      Yakov picked the free stem **FM-1_3141** (v0.1 reports FM-1_31411).
+      foma's build.py forces exactly-3-digit products by convention; the
+      package format allows 20 chars and the device identity field is 27
+      bytes, so the build uses the recorded patch tools/foma-identity.patch.
+      Rebuilt + emulator redeployed with identity FM-1_31411.
 - [ ] v0.2 candidates: Markov from the live pattern, generator parameter pages
       (pulses/steps, fills, chaos on encoders), BLE MIDI option, settings load on boot
       (currently save-only), note-off edge cases from hardware testing.
