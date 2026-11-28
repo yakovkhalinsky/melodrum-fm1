@@ -99,6 +99,23 @@ replaced by that concept's shapes at the same position/size (F is a
 drop-in rect construction; D needs a ring approximation — say the word
 and the coordinates get written).
 
+### 2.3 Round 3 — drum + cymbal (2026-11-28, Yakov's direction)
+
+Yakov steered round 3 himself: *"something that represents like a drum
+and a cymbal."* Still iconic, 2–3 shapes each:
+
+| # | File | Idea | Note |
+| --- | --- | --- | --- |
+| G | `docs/design/concept-g-drum-cymbal-front.png` | Front-on kit in two shapes: solid white circle = kick drum, tilted amber ellipse above it = cymbal | The literal read, and the strongest at small sizes; two shapes, nothing else |
+| H | `docs/design/concept-h-drum-cymbal-profile.png` | Profile: amber cymbal disc floating over a white drum body, green dot centre | Reads a little "hat over box" — the weakest of this round |
+| I | `docs/design/concept-i-drum-cymbal-top.png` | Top-down: white drum ring with an amber half-disc cymbal overlapping its top edge | Neat interlock, but the half-disc reads as a cap/mushroom more than a cymbal |
+
+On-device note for G (the likely pick): the FM-1 has no ellipse/circle
+primitive, so the boot redraw approximates both shapes with stacked
+`rect()` rows (widths from a small static table) — ~20 rects total for
+the pair, same technique class as §3.4's ring. The PNG stays the master
+for hub/social use.
+
 ### 2.1 Usage per surface (whichever concept is picked)
 
 - **Boot splash:** use the rect/line redraw in §3, not the PNG — there is
