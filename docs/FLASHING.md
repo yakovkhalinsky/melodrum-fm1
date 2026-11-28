@@ -1,8 +1,8 @@
 # Flashing Melodrum to the FM-1 — checklist
 
-Current build: **melodrum-1.4.fwsc**, identity **FM-1_31414**
+Current build: **melodrum-1.5.fwsc**, identity **FM-1_31415**
 (code 105/567 KiB, RAM 21/96 KiB). The `.fwsc` is a build artifact
-(gitignored): rebuild per the README, or use `build/melodrum-1.4.fwsc`
+(gitignored): rebuild per the README, or use `build/melodrum-1.5.fwsc`
 from a checkout that has built it.
 
 ## Before you flash
@@ -26,7 +26,7 @@ foma's `build/web` (Emulator / Install / Rescue) bundling the then-current
 
 - **foma dev page:** in a foma checkout with Melodrum's `src/` +
   `firmware.json` copied in, `./fm1 dev`, open the page in Chrome/Edge,
-  Install tab, pick `melodrum-1.4.fwsc`.
+  Install tab, pick `melodrum-1.5.fwsc`.
 - **`fm1_install.py`** from the foma repo, pointed at the `.fwsc`.
 - **`./fm1 flash`** from the same foma checkout.
 
@@ -43,7 +43,7 @@ foma's `build/web` (Emulator / Install / Rescue) bundling the then-current
 - [ ] SYS: LENGTH 16 — roll window follows; CLOCK EXT with an external
       clock source — header shows its BPM and transport follows.
 - [ ] GLO: BLE MIDI on — the FM-1 appears as a BLE MIDI device.
-- [ ] HOME on the main page: ABOUT shows version + FM-1_31414 + seed.
+- [ ] HOME on the main page: ABOUT shows version + FM-1_31415 + seed.
 - [ ] SYNTH page: cutoff/reso sweep sounds like a filter; ENV bank ADSR shapes the notes; ALGO knob changes the wave.
 - [ ] Note any hanging notes (the known v0.1-simple area) — which
       control, what you did just before.

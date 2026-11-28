@@ -1,4 +1,4 @@
-/* main.c — Melodrum v1.4: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v1.5: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -85,6 +85,7 @@ static int32_t synth_step(void) {
   return (SV.flow * SV.env) >> 15;
 }
 static struct { int32_t env; uint32_t phase, inc; int32_t dsh; } drum_voice[3]; /* one voice per part (0 kick, 1 snare, 2 hat): hats no longer cut the kick */
+static int32_t sc_env; /* sidechain: set to full by every kick hit, decays back; ducks the synth voice */
 drumctl_t DCT = { { 255, 255, 255 }, 127, 45, 128, 128, 128, 0 }; /* lvl[3], acc vel, kick tune, k/s/h decay, swing */
 uint8_t drum_mute[3]; /* key mutes: the first group of three black keys, top left — F#3/G#3/A#3 (keys 1/3/5) */
 uint16_t xox[2], xox_acc[2]; /* XOX step patterns (kick, snare): a channel with any step set replaces DrumMap for that part */
@@ -124,6 +125,7 @@ static void trigger_drum(const dm_event_t *e) {
   for (int i = 0; i < 24; i++) if (!live[i].frames_left) {
     live[i].note = note; live[i].ch = DRUM_CH; live[i].frames_left = 2205; break;
   }
+  if (part == 0) sc_env = 32767; /* the kick ducks the voice */
   { int dec = part == 0 ? DCT.kdec : part == 1 ? DCT.sdec : DCT.hdec;
     int base = part == 0 ? 10 : part == 1 ? 9 : 8; /* decay law: env -= env>>dsh per sample, tau = 2^dsh samples */
     drum_voice[part].env = (e->accent ? 26000 : 20000) * lvl / 255;
@@ -227,7 +229,8 @@ void audio(int32_t *out, uint32_t frames) {
   }
   for (uint32_t i = 0; i < frames; i++) {
     int32_t s = 0;
-    if (SV.active) s += synth_step() / 3;
+    if (SV.active) { int32_t vs = synth_step(); int32_t gain = 32767 - ((sc_env * 5) >> 3); s += (vs * gain) / 98301; }
+    if (sc_env > 0) { sc_env -= sc_env >> 13; if (sc_env < 8) sc_env = 0; } /* release, tau ~190 ms */
     for (int v = 0; v < 3; v++) if (drum_voice[v].env > 64) {
       drum_voice[v].phase += drum_voice[v].inc;
       if (v == 0) { s += (sine(drum_voice[v].phase) * drum_voice[v].env) / 32768; drum_voice[v].inc = (drum_voice[v].inc * 999) / 1000; }

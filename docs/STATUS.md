@@ -179,6 +179,12 @@ tile renamed WIDTH), GEN header teaches "SEL:GEN ALGO:WIDTH", the
 OCT popup is now SHIFT (vs WIDTH), and ABOUT carries a two-line
 controls cheat-sheet above the credits.
 
+**2026-11-28 (v1.5, FM-1_31415): kick sidechain.** Every kick hit
+now ducks the synth voice: instant drop to ~38% level, exponential
+release over ~190 ms — the classic pump, timed by DrumMap and XOX
+kicks alike (muted or zero-level kicks don't duck). Fixed depth and
+release for now; a control can follow if Yakov wants one.
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [x] Hub card screenshot re-captured from v0.8 after the flash
