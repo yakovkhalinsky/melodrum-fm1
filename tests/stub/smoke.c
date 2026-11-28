@@ -1,0 +1,39 @@
+/* Smoke test: stub platform + real main.c. Presses PLAY once, runs 3 s of
+ * audio, and checks that MIDI note-ons for both channels came out. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "fm1.h"
+static uint32_t now_ms, rng = 12345;
+static int play_presses = 1, noteons_ch1, noteons_ch10;
+uint32_t millis(void) { return now_ms; }
+int key_held(int k) { (void)k; return 0; } int key_pressed(int k) { (void)k; return 0; } int key_released(int k) { (void)k; return 0; }
+int button_held(int b) { (void)b; return 0; }
+int button_pressed(int b) { if (b == BTN_PLAY && play_presses > 0) { play_presses--; return 1; } return 0; }
+int button_released(int b) { (void)b; return 0; }
+int32_t encoder(int e) { (void)e; return 0; } uint32_t master_knob(void) { return 512; }
+void led_key(int k, int on) { (void)k; (void)on; } void led_button(int b, int on) { (void)b; (void)on; }
+void clear(uint16_t c) { (void)c; } void pixel(int x, int y, uint16_t c) { (void)x; (void)y; (void)c; }
+void rect(int x, int y, int w, int h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
+int text(int x, int y, const char *s, uint16_t c, int f) { (void)y; (void)s; (void)c; (void)f; return x; }
+int midi_read(uint8_t *s, uint8_t *a, uint8_t *b) { (void)s; (void)a; (void)b; return 0; }
+void midi_send(uint8_t status, uint8_t d1, uint8_t d2) {
+  (void)d1; (void)d2;
+  if ((status & 0xf0) == 0x90 && d2 > 0) { if ((status & 0xf) == 0) noteons_ch1++; if ((status & 0xf) == 9) noteons_ch10++; }
+}
+int settings_load(void *p, uint32_t n) { (void)p; (void)n; return -1; }
+int settings_save(const void *p, uint32_t n) { (void)p; (void)n; return 0; }
+int32_t sine(uint32_t phase) { return (int32_t)((phase >> 16) & 0x7fff) - 16384; }
+uint32_t note_inc(int note) { return (uint32_t)(440 * (1 << ((note - 69) / 12 + 1))); }
+uint32_t random32(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
+void format_int(char *buf, int32_t v) { sprintf(buf, "%d", (int)v); }
+void print(const char *s) { puts(s); }
+int main(void) {
+  setup();
+  loop(); /* presses PLAY */
+  static int32_t buf[256 * 2];
+  for (int block = 0; block < 520; block++) { memset(buf, 0, sizeof buf); audio(buf, 256); now_ms += 6; if ((block & 31) == 0) loop(); }
+  printf("smoke: melody note-ons=%d drum note-ons=%d\n", noteons_ch1, noteons_ch10);
+  if (noteons_ch1 > 0 && noteons_ch10 > 0) { printf("SMOKE PASS\n"); return 0; }
+  printf("SMOKE FAIL\n"); return 1;
+}
