@@ -48,7 +48,16 @@ static void trigger_drum(const dm_event_t *e) {
   drum_voice.phase = 0; drum_voice.inc = note_inc(e->part == 0 ? 45 : 90);
 }
 
-static void regen(void) { pattern_n = mg_generate(&P, pattern, pattern_n, pattern, MG_MAX_NOTES); }
+static uint8_t drum_hits[32]; /* per 16th step: bit0 kick, bit1 snare, bit2 hat, bit3 any-accent */
+static void compute_drum_hits(void) {
+  dm_t c = DM; c.step = 0; /* clone: chaos is 0, so the clone's pattern is exact */
+  for (int s = 0; s < 32; s++) {
+    dm_event_t ev[2]; int n = dm_on_clock(&c, ev); uint8_t m = 0;
+    for (int i = 0; i < n; i++) { m |= (uint8_t)(1u << (ev[i].part < 3 ? ev[i].part : 0)); if (ev[i].accent) m |= 8; }
+    drum_hits[s] = m;
+  }
+}
+static void regen(void) { pattern_n = mg_generate(&P, pattern, pattern_n, pattern, MG_MAX_NOTES); compute_drum_hits(); }
 
 void setup(void) {
   mg_defaults(&P);
@@ -99,36 +108,94 @@ void audio(int32_t *out, uint32_t frames) {
 static const char *GEN_NAMES[4] = { "RANDOM", "MARKOV", "EUCLID", "CONTOUR" };
 static const char *SCALE_NAMES[MG_SCALE_COUNT] = { "MAJOR", "MINOR", "DORIAN", "PHRYG", "LYDIAN", "MIXOLYD",
                                                    "PENT+", "PENT-", "BLUES", "CHROM", "WHOLE", "HARM" };
+#define ACCENT ((uint16_t)0x07E0u) /* green: playhead only, everything else monochrome */
+#define DIM    ((uint16_t)0x4208u)
+#define SHADE  ((uint16_t)0x2104u)
 static int dirty = 1;
+static char popup[28]; static uint32_t popup_until;
+static void show_popup(const char *a, const char *b) {
+  int i = 0; while (a && *a && i < 20) popup[i++] = *a++;
+  if (b) { if (i < 24) popup[i++] = ' '; while (*b && i < 27) popup[i++] = *b++; }
+  popup[i] = 0; popup_until = millis() + 1000;
+}
+/* piano roll: rows are the scale's own pitches (mg_scale_pitches list),
+ * 32 columns of 16th steps. Window of 16 rows centred on the pattern. */
+#define ROLL_X 24
+#define ROLL_Y 50
+#define ROLL_ROWS 16
+static void draw_roll(void) {
+  uint8_t pitches[MG_MAX_PITCHES];
+  int np = mg_scale_pitches(P.key, P.scale, P.oct_lo * 12, P.oct_hi * 12 + 11, pitches, MG_MAX_PITCHES);
+  int imin = np, imax = -1;
+  for (int i = 0; i < pattern_n; i++)
+    for (int j = 0; j < np; j++) if (pitches[j] == pattern[i].pitch) { if (j < imin) imin = j; if (j > imax) imax = j; }
+  if (imax < 0) { imin = 0; imax = np - 1; }
+  int rows = np < ROLL_ROWS ? np : ROLL_ROWS;
+  int anchor = imin; /* lowest row shown, as a pitch-list index */
+  if (imax - imin + 1 > rows) anchor = (imin + imax + 1 - rows) / 2;
+  if (anchor + rows > np) anchor = np - rows;
+  if (anchor < 0) anchor = 0;
+  int cur = (int)(tick32 / 2);
+  rect(ROLL_X + cur * 6, ROLL_Y, 6, rows * 8, SHADE); /* playhead column */
+  for (int r = 0; r < rows; r++) { /* root-row ticks on the left axis */
+    int idx = anchor + (rows - 1 - r);
+    if (np && pitches[idx] % 12 == P.key) rect(14, ROLL_Y + r * 8 + 3, 6, 2, DIM);
+  }
+  for (int b = 0; b <= 8; b++) rect(ROLL_X + b * 24, ROLL_Y, 1, rows * 8, SHADE); /* beat lines */
+  for (int i = 0; i < pattern_n; i++) {
+    int idx = -1;
+    for (int j = 0; j < np; j++) if (pitches[j] == pattern[i].pitch) { idx = j; break; }
+    if (idx < anchor || idx >= anchor + rows) continue;
+    int col = pattern[i].start64 / 16, w = (pattern[i].dur64 / 16) * 6 - 1;
+    if (w < 3) w = 3;
+    if (col * 6 + w > 192) w = 192 - col * 6;
+    int r = rows - 1 - (idx - anchor);
+    rect(ROLL_X + col * 6, ROLL_Y + r * 8 + 1, w, 6, col == cur ? ACCENT : WHITE);
+  }
+}
+static void draw_tile(int x, const char *label, int val, int max) {
+  char buf[16];
+  text(x, 214, label, WHITE, FONT_SMALL);
+  format_int(buf, val); text(x + 38, 214, buf, WHITE, FONT_SMALL);
+  rect(x, 232, 72, 5, DIM);
+  rect(x, 232, (72 * val) / (max > 0 ? max : 1), 5, WHITE);
+}
 static void draw(void) {
-  char buf[40]; int y = 8;
+  char buf[40];
   clear(BLACK);
-  text(8, y, "MELODRUM 0.1", WHITE, FONT_BIG); y += 40;
-  text(8, y, playing ? "PLAYING" : "STOPPED", WHITE, FONT_SMALL); y += 20;
-  format_int(buf, (int32_t)bpm); text(8, y, "BPM ", WHITE, FONT_SMALL); text(48, y, buf, WHITE, FONT_SMALL); y += 20;
-  text(8, y, "GEN ", WHITE, FONT_SMALL); text(48, y, GEN_NAMES[P.gen & 3], WHITE, FONT_SMALL); y += 20;
-  text(8, y, "SCALE ", WHITE, FONT_SMALL); text(64, y, SCALE_NAMES[P.scale % MG_SCALE_COUNT], WHITE, FONT_SMALL); y += 20;
-  format_int(buf, (int32_t)P.seed); text(8, y, "SEED ", WHITE, FONT_SMALL); text(56, y, buf, WHITE, FONT_SMALL); y += 20;
-  format_int(buf, (int32_t)((P.density_q16 * 100) / 65536)); text(8, y, "DENS ", WHITE, FONT_SMALL); text(56, y, buf, WHITE, FONT_SMALL); y += 20;
-  format_int(buf, DM.x); text(8, y, "DM X ", WHITE, FONT_SMALL); text(56, y, buf, WHITE, FONT_SMALL);
-  format_int(buf, DM.y); text(120, y, "Y ", WHITE, FONT_SMALL); text(144, y, buf, WHITE, FONT_SMALL); y += 28;
-  /* step bar: 32 steps */
-  for (int s = 0; s < 32; s++) rect(8 + s * 7, y, 5, 10, (tick32 / 2 == (uint32_t)s) ? WHITE : (uint16_t)0x4208u);
+  rect(8, 8, 14, 14, playing ? ACCENT : DIM);
+  text(28, 6, GEN_NAMES[P.gen & 3], WHITE, FONT_BIG);
+  format_int(buf, (int32_t)bpm); text(168, 6, buf, WHITE, FONT_BIG);
+  text(8, 32, SCALE_NAMES[P.scale % MG_SCALE_COUNT], WHITE, FONT_SMALL);
+  text(96, 32, "SEED ", DIM, FONT_SMALL); format_int(buf, (int32_t)P.seed); text(134, 32, buf, WHITE, FONT_SMALL);
+  text(196, 32, playing ? "PLAY" : "STOP", playing ? ACCENT : DIM, FONT_SMALL);
+  draw_roll();
+  int cur = (int)(tick32 / 2); /* drum lane: 3 dot rows under the roll */
+  text(2, 186, "K", DIM, FONT_SMALL); text(2, 196, "S", DIM, FONT_SMALL); text(2, 206, "H", DIM, FONT_SMALL);
+  for (int s2 = 0; s2 < 32; s2++) for (int part = 0; part < 3; part++)
+    if (drum_hits[s2] & (1u << part)) rect(ROLL_X + s2 * 6 + 1, 188 + part * 10, 4, 4, s2 == cur ? ACCENT : WHITE);
+  draw_tile(8, "DENS", (int)((P.density_q16 * 100) / 65536), 100);
+  draw_tile(84, "DM X", DM.x, 255);
+  draw_tile(160, "DM Y", DM.y, 255);
+  if ((int32_t)(popup_until - millis()) > 0) {
+    rect(20, 96, 200, 44, BLACK); rect(20, 96, 200, 2, WHITE); rect(20, 138, 200, 2, WHITE);
+    text(32, 108, popup, WHITE, FONT_BIG);
+  }
   dirty = 0;
 }
 
 typedef struct { uint32_t seed, bpm; uint8_t gen, scale, x, y, f0, f1; uint16_t density; } saved_t;
 void loop(void) {
   if (button_pressed(BTN_PLAY)) { playing = !playing; if (playing) { tick32 = 0; DM.step = 0; midi_send(0xFA, 0, 0); } else midi_send(0xFC, 0, 0); dirty = 1; }
-  if (button_pressed(BTN_SEQ)) { P.seed = ++seed_counter * 2654435761u; regen(); dirty = 1; }
-  if (button_pressed(BTN_REC)) { P.seed = random32() | 1; regen(); dirty = 1; }
+  if (button_pressed(BTN_SEQ)) { P.seed = ++seed_counter * 2654435761u; regen(); show_popup("SEED", 0); dirty = 1; }
+  if (button_pressed(BTN_REC)) { P.seed = random32() | 1; regen(); show_popup("SEED", 0); dirty = 1; }
   if (button_pressed(BTN_SAVE)) { saved_t s = { P.seed, bpm, P.gen, P.scale, DM.x, DM.y, DM.fill[0], DM.fill[1], P.density_q16 }; settings_save(&s, sizeof s); }
   int32_t e;
-  if ((e = encoder(ENC_SELECT)) != 0) { P.gen = (uint8_t)((P.gen + (e > 0 ? 1 : 3)) & 3); regen(); dirty = 1; }
-  if ((e = encoder(ENC_PRESETS)) != 0) { P.scale = (uint8_t)((P.scale + (e > 0 ? 1 : MG_SCALE_COUNT - 1)) % MG_SCALE_COUNT); regen(); dirty = 1; }
+  if ((e = encoder(ENC_SELECT)) != 0) { P.gen = (uint8_t)((P.gen + (e > 0 ? 1 : 3)) & 3); regen(); show_popup(GEN_NAMES[P.gen & 3], 0); dirty = 1; }
+  if ((e = encoder(ENC_PRESETS)) != 0) { P.scale = (uint8_t)((P.scale + (e > 0 ? 1 : MG_SCALE_COUNT - 1)) % MG_SCALE_COUNT); regen(); show_popup(SCALE_NAMES[P.scale % MG_SCALE_COUNT], 0); dirty = 1; }
   if ((e = encoder(ENC_KNOB1)) != 0) { int d = (int)P.density_q16 + (int)e * 2048; P.density_q16 = (uint16_t)(d < 0 ? 0 : d > 65535 ? 65535 : d); regen(); dirty = 1; }
-  if ((e = encoder(ENC_KNOB2)) != 0) { int v = (int)DM.x + (int)e * 4; DM.x = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); dirty = 1; }
-  if ((e = encoder(ENC_KNOB3)) != 0) { int v = (int)DM.y + (int)e * 4; DM.y = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); dirty = 1; }
+  if ((e = encoder(ENC_KNOB2)) != 0) { int v = (int)DM.x + (int)e * 4; DM.x = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); compute_drum_hits(); dirty = 1; }
+  if ((e = encoder(ENC_KNOB3)) != 0) { int v = (int)DM.y + (int)e * 4; DM.y = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); compute_drum_hits(); dirty = 1; }
   if ((e = encoder(ENC_KNOB4)) != 0) { int v = (int)bpm + (int)e; bpm = (uint32_t)(v < 40 ? 40 : v > 240 ? 240 : v); dirty = 1; }
   if (!playing) { /* keys play manually; bottom octave also sets the root */
     for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) {
@@ -137,6 +204,6 @@ void loop(void) {
     }
     for (int k = 0; k < KEY_COUNT; k++) if (key_released(k)) midi_note_off(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k));
   }
-  static uint32_t last_draw;
-  if (dirty || millis() - last_draw > 250) { draw(); last_draw = millis(); }
+  static uint32_t last_draw; static uint32_t last_step = 99;
+  if (dirty || tick32 / 2 != last_step || millis() - last_draw > 250) { draw(); last_draw = millis(); last_step = tick32 / 2; }
 }
