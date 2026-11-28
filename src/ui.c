@@ -191,11 +191,12 @@ static void sys_info(int i, char *label, char *val, int *frac) {
   int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0;
 }
 void sys_adjust(int i, int e) {
-  int sg = e > 0 ? 1 : -1; (void)sg;
-  if (i == 0) { clock_ext = !clock_ext; apply_clock(); show_popup("CLOCK", clock_ext ? "EXT" : "INT"); }
+  /* direction-aware: clockwise = EXT / ON, anticlockwise = INT / OFF, so a
+   * brush past a knob no longer flips a setting by accident */
+  if (i == 0) { int v = e > 0; if (v != clock_ext) { clock_ext = v; apply_clock(); show_popup("CLOCK", clock_ext ? "EXT" : "INT"); } }
   else if (i == 1) { int beats = (int)(P.length64 / 64); beats = beats >= 16 ? 4 : beats * 2; P.length64 = (uint16_t)(beats * 64); if (tick32 >= pattern_ticks()) tick32 = 0; regen(); }
-  else if (i == 2) { sync_out = !sync_out; clock_send(sync_out); }
-  else notes_in = !notes_in;
+  else if (i == 2) { int v = e > 0; if (v != sync_out) { sync_out = v; clock_send(sync_out); } }
+  else { int v = e > 0; if (v != notes_in) notes_in = v; }
 }
 /* SYNTH page: two knob banks — FILTER (cutoff/reso/filter-env) and
  * AMP ENV (ADSR) — ENV button switches; wave is on the ALGORITHM encoder */

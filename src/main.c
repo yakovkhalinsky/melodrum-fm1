@@ -1,4 +1,4 @@
-/* main.c — Melodrum v1.2: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v1.3: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -263,6 +263,7 @@ void loop(void) {
   }
   { static int ble_applied = -1;
     if (ble_applied != ble_on) { bt_enable(ble_on ? BT_MIDI : 0); ble_applied = ble_on; } }
+  int dirty_at_entry = dirty; static uint32_t last_change; static int settings_pending;
   if (button_pressed(BTN_GLO)) { ble_on = !ble_on; show_popup("BLE", ble_on ? "ON" : "OFF"); dirty = 1; }
   if (button_pressed(BTN_PLAY)) {
     if (clock_ext) show_popup("EXT CLOCK", 0);
@@ -271,9 +272,14 @@ void loop(void) {
   }
   if (button_pressed(BTN_SEQ)) { P.seed = ++seed_counter * 2654435761u; regen(); show_popup("SEED", 0); dirty = 1; }
   if (button_pressed(BTN_REC)) { P.seed = random32() | 1; regen(); show_popup("SEED", 0); dirty = 1; }
-  if (button_pressed(BTN_SAVE)) { save_settings(); show_popup("SAVED", 0); dirty = 1; }
+  if (button_pressed(BTN_SAVE)) { save_settings(); settings_pending = 0; show_popup("SAVED", 0); dirty = 1; }
   int32_t e;
-  if (button_pressed(BTN_EDIT)) { page = (page + 1) % 6; show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : page == 3 ? "SYNTH" : page == 4 ? "SYS" : page == 5 ? "STEP" : "MAIN", 0); dirty = 1; }
+  if (button_pressed(BTN_EDIT)) {
+    static const uint8_t ORDER[6] = { 0, 2, 5, 1, 3, 4 }; /* MAIN DRUM STEP GEN SYNTH SYS: performance first, drum pages together */
+    int oi = 0; for (int i = 0; i < 6; i++) if (ORDER[i] == page) oi = i;
+    page = ORDER[(oi + 1) % 6];
+    show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : page == 3 ? "SYNTH" : page == 4 ? "SYS" : page == 5 ? "STEP" : "MAIN", 0); dirty = 1;
+  }
   if (button_pressed(BTN_HOME)) { if (page == 0) about = 1; else page = 0; dirty = 1; }
   { int ou = button_pressed(BTN_OCT_UP), od = button_pressed(BTN_OCT_DOWN);
     if (ou || od) {
@@ -281,7 +287,7 @@ void loop(void) {
     int lo = clampi(P.oct_lo + d, 1, 5); P.oct_lo = (uint8_t)lo; P.oct_hi = (uint8_t)(lo + 1); regen(); show_popup("OCTAVE", 0); dirty = 1;
     } }
   if (page == 2 && button_pressed(BTN_ENV)) { drum_bank_toggle(); dirty = 1; }
-  if ((page == 2 || page == 5) && (e = encoder(ENC_ALGORITHM)) != 0) { char sb[8]; DCT.swing = (uint8_t)clampi((int)DCT.swing + (int)e * 4, 0, 255); { int n = 0; format_int(sb, (DCT.swing * 100) / 255); while (sb[n]) n++; sb[n] = '%'; sb[n + 1] = 0; } show_popup("SWING", sb); dirty = 1; }
+  if ((page == 0 || page == 2 || page == 5) && (e = encoder(ENC_ALGORITHM)) != 0) { char sb[8]; DCT.swing = (uint8_t)clampi((int)DCT.swing + (int)e * 4, 0, 255); { int n = 0; format_int(sb, (DCT.swing * 100) / 255); while (sb[n]) n++; sb[n] = '%'; sb[n + 1] = 0; } show_popup("SWING", sb); dirty = 1; }
   if (page == 3 && button_pressed(BTN_ENV)) { synth_bank_toggle(); dirty = 1; }
   if (page == 3 && (e = encoder(ENC_ALGORITHM)) != 0) { SYN.wave = (uint8_t)((SYN.wave + (e > 0 ? 1 : 3)) & 3); show_popup("WAVE", WAVE_NAMES[SYN.wave & 3]); dirty = 1; }
   if (page == 2 && button_pressed(BTN_SEL)) { DM.mode[0] = (uint8_t)((DM.mode[0] + 1) % 3); compute_drum_hits(); show_popup("A", PART_NAMES[DM.mode[0]]); dirty = 1; }
@@ -291,6 +297,8 @@ void loop(void) {
     dirty = 1;
   }
   if (page == 5 && button_pressed(BTN_SEL)) { xox_ch = (uint8_t)(xox_ch ^ 1); show_popup("XOX", xox_ch ? "SNARE" : "KICK"); dirty = 1; }
+  if (page == 1 && button_pressed(BTN_SEL)) { P.gen = (uint8_t)((P.gen + 1) & 3); regen(); show_popup(GEN_NAMES[P.gen & 3], 0); dirty = 1; }
+  if (page == 1 && (e = encoder(ENC_ALGORITHM)) != 0) { int lo = clampi(P.oct_lo + (e > 0 ? 1 : -1), 1, 5); P.oct_lo = (uint8_t)lo; P.oct_hi = (uint8_t)(lo + 1); regen(); show_popup("RANGE", 0); dirty = 1; }
   if ((e = encoder(ENC_SELECT)) != 0) { P.gen = (uint8_t)((P.gen + (e > 0 ? 1 : 3)) & 3); regen(); show_popup(GEN_NAMES[P.gen & 3], 0); dirty = 1; }
   if ((e = encoder(ENC_PRESETS)) != 0) { P.scale = (uint8_t)((P.scale + (e > 0 ? 1 : MG_SCALE_COUNT - 1)) % MG_SCALE_COUNT); regen(); show_popup(SCALE_NAMES[P.scale % MG_SCALE_COUNT], 0); dirty = 1; }
   if (page == 0) {
@@ -327,14 +335,23 @@ void loop(void) {
       if (k < 12) { P.key = (uint8_t)k; regen(); dirty = 1; }
     }
     for (int k = 0; k < KEY_COUNT; k++) if (key_released(k) && mute_part_of_key(k) < 0) midi_note_off(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k));
-  } else { /* playing, other pages: the mutes stay live */
-    for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k) && try_mute_key(k)) dirty = 1;
+  } else { /* playing, other pages: mutes stay live, and the keys play along (MIDI out, as when stopped) */
+    for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) {
+      if (try_mute_key(k)) { dirty = 1; continue; }
+      midi_note_on(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k), 100);
+    }
+    for (int k = 0; k < KEY_COUNT; k++) if (key_released(k) && mute_part_of_key(k) < 0) midi_note_off(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k));
   }
+  { static int bl_play = -1, bl_arp = -1; /* button LEDs as state: PLAY lit while playing, ARP lit on the STEP page */
+    if (bl_play != (int)playing) { led_button(BTN_PLAY, playing); bl_play = playing; }
+    int a5 = page == 5; if (bl_arp != a5) { led_button(BTN_ARP, a5); bl_arp = a5; } }
   { static int led_page = -1, led_ch = -1; /* white-key LEDs mirror the STEP pattern on its page */
     if (led_page != page || (page == 5 && led_ch != (int)xox_ch)) {
       for (int i = 0; i < 16; i++) led_key(WHITE_KEYS[i], page == 5 && ((xox[xox_ch] >> i) & 1));
       led_page = page; led_ch = xox_ch;
     } }
+  if (!dirty_at_entry && dirty) { last_change = millis(); settings_pending = 1; } /* any panel input marks settings changed */
+  if (settings_pending && (int32_t)(millis() - last_change) > 2000) { save_settings(); settings_pending = 0; }
   static uint32_t last_draw; static uint32_t last_step = 99;
   if (dirty || tick32 / 2 != last_step || millis() - last_draw > 250) { draw(); last_draw = millis(); last_step = tick32 / 2; }
 }

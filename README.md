@@ -11,27 +11,31 @@ Status: [docs/STATUS.md](docs/STATUS.md)
 > The FM-1's TRS jack is MIDI **in** only — there is no DIN/TRS MIDI out.
 > For eurorack, route USB MIDI via a computer or a USB-MIDI bridge (e.g. RK-006).
 
-## Controls (v1.0)
+## Controls (v1.3)
 
-Five pages: **EDIT** cycles MAIN → GEN → DRUM → SYNTH → SYS, **HOME** returns to
-MAIN — and **HOME** on the main page opens the ABOUT screen (version,
-identity, live seed, credits). A boot splash shows for ~1.6 s at power-on;
-any input dismisses it.
+Six pages: **EDIT** cycles MAIN → DRUM → STEP → GEN → SYNTH → SYS
+(performance pages first), **HOME** returns to MAIN — and **HOME** on
+the main page opens the ABOUT screen (version, identity, live seed,
+credits). A boot splash shows for ~1.6 s at power-on; any input
+dismisses it. All keys and buttons glow dimly (backlight); the PLAY
+button lights while playing and ARP lights on the STEP page.
 
 | Control | Does |
 | --- | --- |
 | PLAY | start / stop (sends MIDI Start/Stop) |
 | SEQ | next seed variation, regenerate melody |
 | REC | fresh random seed, regenerate |
-| SAVE | save all settings (loaded again on boot) |
+| SAVE | save all settings now (they also autosave ~2 s after the last change; loaded again on boot) |
 | SELECT encoder | Melogen generator: Random / Markov / Euclidean / Contour |
 | PRESETS encoder | scale (12) |
 | OCT − / OCT + | shift the octave window |
-| Keys (stopped) | play notes out; bottom octave also sets the root |
+| Keys | play notes out (also while playing — play along); when stopped, the bottom octave also sets the root |
 
 MAIN page (piano roll): KNOB1 density · KNOB2 DrumMap X · KNOB3 DrumMap Y · KNOB4 tempo.
+The **ALGORITHM** encoder sets swing here too.
 
-GEN page — knobs follow the generator:
+GEN page — knobs follow the generator; **SEL** cycles the generator
+and the **ALGORITHM** encoder sets the octave range (all generators):
 - Euclidean: pulses · steps · rotate · pitch mode (walk/cycle/random)
 - Markov: order (1–3) · source (auto/motif/live pattern) · density · gate
 - Contour: direction · octaves · density · gate
@@ -41,8 +45,8 @@ DRUM page has three knob banks, cycled with **ENV**: MAP (Fill A ·
 Fill B · chaos · pattern set Grids 2 / classic), MIX (kick/snare/hat
 levels — 0 mutes the part, MIDI included — and accent velocity), SOUND
 (kick tune · kick/snare/hat decay for the preview voices). **SEL** cycles
-channel A's part (kick/snare/hat), **ARP** cycles channel B's
-(snare/hat/kick/accent), and the **ALGORITHM** encoder sets swing
+channel A's part (kick/snare/hat), **ARP** opens the STEP page, and the
+**ALGORITHM** encoder sets swing
 (odd 16ths late; melody swings too — one step grid). The three black
 keys F#3/G#3/A#3 (first group, top left) toggle kick/snare/hat
 **mutes** (LED lit = muted; also saved; live during playback).
@@ -54,7 +58,8 @@ replaces DrumMap for that part; clear its steps and DrumMap returns.
 Hat always stays generative. SEL flips the edited channel; on the
 STEP page ARP cycles DrumMap channel B, and the knobs set levels.
 
-SYS page: KNOB1 clock source (internal tempo / follow MIDI clock in over
+SYS page (knobs are direction-aware: clockwise = EXT/ON, anticlockwise
+= INT/OFF): KNOB1 clock source (internal tempo / follow MIDI clock in over
 USB or the TRS jack, transport included) · KNOB2 pattern length (4/8/16
 beats; drums always loop 32 steps) · KNOB3 sync out (send clock +
 transport over USB) · KNOB4 notes in (MIDI notes thru; a note played
@@ -93,7 +98,7 @@ Canonical route (needs only Docker), from a foma checkout:
 git clone https://github.com/konsumer/foma
 cp src/* foma/src/          # from this repo's root
 cp firmware.json foma/
-cd foma && ./fm1 build    # -> build/melodrum-1.2.fwsc  (identity FM-1_31412; needs tools/foma-identity.patch in the foma checkout)
+cd foma && ./fm1 build    # -> build/melodrum-1.3.fwsc  (identity FM-1_31413; needs tools/foma-identity.patch in the foma checkout)
 ./fm1 dev                 # emulator + installer at http://localhost:8000
 ```
 
@@ -107,7 +112,7 @@ that can target wasm32 on PATH (we used `zig cc` via pip `ziglang`), then
 1. **Back up first** — in Tessera's web editor, save a complete backup.
 2. Charge the FM-1, plug it straight into the computer (no hub), data cable.
 3. Easiest: `./fm1 flash` in the foma checkout, or open the installer page
-   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-1.2.fwsc`.
+   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-1.3.fwsc`.
    Or use Tessera's installer / `fm1_install.py` with the same file.
 4. Don't unplug while it writes (~a minute).
 5. Recovery if anything goes wrong: hold **OCT−** while switching on for USB

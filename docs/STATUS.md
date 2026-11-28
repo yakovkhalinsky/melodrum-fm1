@@ -157,6 +157,15 @@ Yakov's request, steps 1/5/9/13 now carry a small marker tick above
 the grid and a brighter frame when empty, so the beats are easy to
 find while tapping patterns in. Draw-only change; ME07 saves carry.
 
+**2026-11-28 (v1.3, FM-1_31413): the layout proposal, adopted in
+full.** EDIT order is now MAIN → DRUM → STEP → GEN → SYNTH → SYS;
+ALGORITHM sets swing on MAIN and the octave range on GEN; SEL cycles
+the generator on GEN; the keys play along during playback; SYS knobs
+are direction-aware (cw = EXT/ON); settings autosave ~2 s after the
+last panel change (SAVE still saves immediately); PLAY and ARP button
+LEDs show state. FX and LFO remain reserved (effects / a future synth
+LFO). ME07 saves carry over.
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [x] Hub card screenshot re-captured from v0.8 after the flash
