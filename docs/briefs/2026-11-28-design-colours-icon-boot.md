@@ -308,3 +308,33 @@ first real flash, not this brief.
 
 Implementation of §§1/3/4.1 belongs with the v0.3 change in `src/main.c`
 (colour defines, splash state, ABOUT view) — this brief is the spec for it.
+
+---
+
+## Addendum 2026-11-28 — what other firmwares do on the Hub (research)
+
+Surveyed 40 cards on thefirmwarehub.com catalogue + 7 detail pages
+(28 Nov 2026). Counts:
+
+| Card image type | Of 40 |
+| --- | --- |
+| Screenshot of the firmware's own device screen/UI | 23 |
+| Collage/poster: wordmark + small screenshots | 5 |
+| Illustration / cartoon / poster art (not a UI) | 3 |
+| Photo or render of hardware | 3 |
+| Simple logo / wordmark | 2 |
+| Bold graphic poster | 1 |
+| Stylised 3D collage | 1 |
+| Text-only panel, no image file | 2 |
+
+Detail pages reuse the same single image, larger — no galleries.
+
+**Implication for Melodrum:** the house style is *show the screen*.
+The realistic drum+synth illustrations (rounds 3–4) and the abstract
+icons (rounds 1–2) are both off-pattern for a hub card — hardware
+renders are 3/40 and plain logos 2/40. Recommended split:
+
+- **Hub card:** a real screenshot of the v0.3 main page (piano roll +
+  drum lane) from the emulator/device — exactly what most firmwares do.
+- **Icon/logo (rounds 1–4):** keep for GitHub social preview, README
+  header and the boot splash, where a mark is actually needed.
