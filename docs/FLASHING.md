@@ -53,7 +53,6 @@ from a checkout that has built it.
 
 ## After a good first session
 
-- Re-capture the hub card screenshot (the current one predates the
-  v0.5 lane/palette changes) — method in
-  `docs/briefs/2026-11-28-design-colours-icon-boot.md` §4.2a.
-- Then the hub submission pack in `docs/hub-listing.md` is ready to send.
+- Hub card screenshot: re-captured from v0.8 after the first flash
+  (`node tools/capture_hub_card.mjs`).
+- The hub submission pack in `docs/hub-listing.md` is ready to send.

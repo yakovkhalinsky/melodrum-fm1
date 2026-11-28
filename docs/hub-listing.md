@@ -8,10 +8,12 @@ the hub does not list untested firmwares.
 - **Licence:** GPL-3.0
 - **Identity (as the device reports it):** FM-1_31419
 - **Card image:** `docs/design/hub-card-screen.png` (screen screenshot,
-  per the hub's house style; re-capture after the first flash — the
-  current capture predates the v0.5 lane/palette changes)
-- **Flash-chip note for the listing:** untested on newer `0xB36014`
-  (UC25HQ80) flash units until the first-flash check is done.
+  per the hub's house style; re-captured from the v0.8 firmware after
+  the first flash, 2026-11-28 — regenerate any time with
+  `node tools/capture_hub_card.mjs`)
+- **Flash-chip note for the listing:** first flash verified on an
+  original FM-1 (Yakov's unit, 2026-11-28); still untested on newer
+  `0xB36014` (UC25HQ80) flash units.
 
 **Card text:**
 

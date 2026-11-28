@@ -129,8 +129,10 @@ Identity FM-1_31419; code 103/567 KiB; emulator redeployed.
 
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
-- [ ] Re-capture hub card screenshot after the flash, then submit
-      docs/hub-listing.md to the Firmware Hub.
+- [x] Hub card screenshot re-captured from v0.8 after the flash
+      (tools/capture_hub_card.mjs drives the emulator wasm headless —
+      same canonical state as the original capture).
+- [ ] Submit docs/hub-listing.md to the Firmware Hub (Yakov's step).
 - [ ] Note-off edge cases from hardware testing (plan brief risk 6).
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
 - [x] Identity settled 2026-11-28: the provisional FM-1_94 stem was claimed
