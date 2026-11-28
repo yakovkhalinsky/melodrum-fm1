@@ -1,4 +1,4 @@
-/* main.c — Melodrum v1.1: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v1.2: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.

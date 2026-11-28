@@ -231,8 +231,10 @@ static void draw_step_grid(void) {
     for (int st = 0; st < 16; st++) {
       int x = 8 + st * 13 + (st / 4) * 3;
       int on = (int)((xox[ch] >> st) & 1), acc = (int)((xox_acc[ch] >> st) & 1);
+      int beat = (st % 4) == 0; /* steps 1, 5, 9, 13: brighter frame + a marker above, so the beats are easy to find */
+      if (beat) rect(x + 3, y - 6, 5, 3, ch == xox_ch ? WHITE : MID);
       if (on) rect(x, y, 11, 32, acc ? MELO : ch == xox_ch ? WHITE : MID);
-      else { rect(x, y, 11, 2, SHADE); rect(x, y + 30, 11, 2, SHADE); rect(x, y, 2, 32, SHADE); rect(x + 9, y, 2, 32, SHADE); }
+      else { uint16_t oc = beat ? MID : SHADE; rect(x, y, 11, 2, oc); rect(x, y + 30, 11, 2, oc); rect(x, y, 2, 32, oc); rect(x + 9, y, 2, 32, oc); }
       if (st == cur && playing) { rect(x - 1, y - 3, 13, 2, ACCENT); rect(x - 1, y + 33, 13, 2, ACCENT); }
     }
   }

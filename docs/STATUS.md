@@ -152,6 +152,11 @@ button glows dimly, so unselected keys stay readable; selected steps
 and active mutes still light at full brightness on top of it. One
 functional line; settings stay ME07, so v1.0 saves carry over.
 
+**2026-11-28 (v1.2, FM-1_31412): beat markers on the STEP grid.** At
+Yakov's request, steps 1/5/9/13 now carry a small marker tick above
+the grid and a brighter frame when empty, so the beats are easy to
+find while tapping patterns in. Draw-only change; ME07 saves carry.
+
 Not done yet (all need the hardware / Yakov):
 - [x] First flash — done by Yakov 2026-11-28 (v0.7, web installer from Windows; "looks good"). Remaining device checks (EXT clock, BLE, note-offs) continue on v0.8 — docs/FLASHING.md.
 - [x] Hub card screenshot re-captured from v0.8 after the flash
