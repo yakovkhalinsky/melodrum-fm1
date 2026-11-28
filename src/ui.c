@@ -72,7 +72,7 @@ static void draw_tile(int x, const char *label, int val, int max) {
   rect(x, 232, (72 * val) / (max > 0 ? max : 1), 5, WHITE);
 }
 /* ---- pages + parameter editing (v0.3) ---- */
-int page; /* 0 MAIN, 1 GEN, 2 DRUM, 3 SYS */
+int page; /* 0 MAIN, 1 GEN, 2 DRUM, 3 SYNTH, 4 SYS */
 static const char *SRC_NAMES[3] = { "AUTO", "MOTIF", "PATTERN" };
 static const char *PITCH_NAMES[3] = { "WALK", "CYCLE", "RAND" };
 static const char *DIR_NAMES[5] = { "UP", "DOWN", "UP-DN", "DN-UP", "RAND" };
@@ -171,12 +171,30 @@ void sys_adjust(int i, int e) {
   else if (i == 2) { sync_out = !sync_out; clock_send(sync_out); }
   else notes_in = !notes_in;
 }
+/* SYNTH page: two knob banks — FILTER (cutoff/reso/filter-env) and
+ * AMP ENV (ADSR) — ENV button switches; wave is on the ALGORITHM encoder */
+const char *WAVE_NAMES[4] = { "SINE", "TRI", "SAW", "SQUARE" };
+static int synth_bank; /* 0 filter, 1 amp env */
+void synth_bank_toggle(void) { synth_bank = !synth_bank; show_popup("SYNTH", synth_bank ? "AMP ENV" : "FILTER"); }
+static void synth_info(int i, char *label, char *val, int *frac) {
+  const char *l; uint8_t v;
+  if (!synth_bank) { l = i == 0 ? "CUTOFF" : i == 1 ? "RESO" : i == 2 ? "FILT ENV" : "ENV DECAY"; v = i == 0 ? SYN.cutoff : i == 1 ? SYN.reso : i == 2 ? SYN.fenv : SYN.fdec; }
+  else { l = i == 0 ? "ATTACK" : i == 1 ? "DECAY" : i == 2 ? "SUSTAIN" : "RELEASE"; v = i == 0 ? SYN.atk : i == 1 ? SYN.dec : i == 2 ? SYN.sus : SYN.rel; }
+  int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0;
+  numval(val, v); *frac = v * 100 / 255;
+}
+void synth_adjust(int i, int e) {
+  uint8_t *f;
+  if (!synth_bank) f = i == 0 ? &SYN.cutoff : i == 1 ? &SYN.reso : i == 2 ? &SYN.fenv : &SYN.fdec;
+  else f = i == 0 ? &SYN.atk : i == 1 ? &SYN.dec : i == 2 ? &SYN.sus : &SYN.rel;
+  *f = (uint8_t)clampi((int)*f + e * 4, 0, 255);
+}
 static void draw_param_page(int kind) {
   for (int i = 0; i < 4; i++) {
     char label[12], val[16]; int frac = 0;
-    if (kind == 1) drum_info(i, label, val, &frac); else if (kind == 2) sys_info(i, label, val, &frac); else gen_info(i, label, val, &frac);
+    if (kind == 1) drum_info(i, label, val, &frac); else if (kind == 2) sys_info(i, label, val, &frac); else if (kind == 3) synth_info(i, label, val, &frac); else gen_info(i, label, val, &frac);
     int x = 8 + (i & 1) * 114, y = 52 + (i >> 1) * 66;
-    uint16_t acc = kind == 1 ? DRUMC : kind == 2 ? GENC : MELO;
+    uint16_t acc = kind == 1 ? DRUMC : kind == 2 ? GENC : MELO; /* SYNTH (3) shares MELO amber: it is the melody voice */
     rect(x, y, 110, 60, SHADE);
     text(x + 8, y + 6, label, DIM, FONT_SMALL);
     text(x + 8, y + 22, val, acc, FONT_BIG);
@@ -260,6 +278,13 @@ void draw(void) {
     text(8, 224, "SEL:A PART   ARP:B PART", DIM, FONT_SMALL);
     draw_param_page(1);
     draw_lane();
+  } else if (page == 3) {
+    rect(8, 35, 6, 6, MELO); text(20, 32, "SYNTH", WHITE, FONT_SMALL);
+    text(72, 32, synth_bank ? "AMP ENV" : "FILTER", WHITE, FONT_SMALL);
+    text(152, 32, WAVE_NAMES[SYN.wave & 3], DIM, FONT_SMALL);
+    draw_param_page(3);
+    text(8, 196, "ENV BTN: BANK   ALGO KNOB: WAVE", DIM, FONT_SMALL);
+    text(8, 216, "MONO PREVIEW VOICE - MIDI IS CH 1", DIM, FONT_SMALL);
   } else {
     rect(8, 35, 6, 6, GENC); text(20, 32, "SYS", WHITE, FONT_SMALL);
     text(64, 32, clock_ext ? "FOLLOWING MIDI CLOCK" : "OWN TEMPO", DIM, FONT_SMALL);

@@ -15,6 +15,9 @@ extern volatile uint32_t bpm;
 extern volatile uint32_t tick32;
 extern int clock_ext, sync_out, notes_in, ble_on;
 extern int page, about, dirty;
+typedef struct { uint8_t cutoff, reso, fenv, fdec, atk, dec, sus, rel, wave; } synth_t;
+extern synth_t SYN;
+extern const char *WAVE_NAMES[4];
 extern const char *GEN_NAMES[4];
 extern const char *SCALE_NAMES[];
 extern const char *PART_NAMES[4];
@@ -32,4 +35,6 @@ void draw_splash(void);
 void gen_adjust(int i, int e);
 void drum_adjust(int i, int e);
 void sys_adjust(int i, int e);
+void synth_adjust(int i, int e);
+void synth_bank_toggle(void);
 #endif

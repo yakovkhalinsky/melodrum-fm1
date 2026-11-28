@@ -46,8 +46,9 @@ int main(void) {
   setup();
   loop(); /* presses PLAY */
   static int32_t buf[256 * 2];
-  for (int block = 0; block < 520; block++) { memset(buf, 0, sizeof buf); audio(buf, 256); now_ms += 6; if ((block & 31) == 0) loop(); }
-  printf("smoke: melody note-ons=%d drum note-ons=%d\n", noteons_ch1, noteons_ch10);
-  if (noteons_ch1 > 0 && noteons_ch10 > 0) { printf("SMOKE PASS\n"); return 0; }
+  int32_t peak = 0;
+  for (int block = 0; block < 520; block++) { memset(buf, 0, sizeof buf); audio(buf, 256); now_ms += 6; if ((block & 31) == 0) loop(); for (int i = 0; i < 512; i++) { int32_t a = buf[i] < 0 ? -buf[i] : buf[i]; if (a > peak) peak = a; } }
+  printf("smoke: melody note-ons=%d drum note-ons=%d audio peak=%d\n", noteons_ch1, noteons_ch10, (int)peak);
+  if (noteons_ch1 > 0 && noteons_ch10 > 0 && peak > 1000) { printf("SMOKE PASS\n"); return 0; }
   printf("SMOKE FAIL\n"); return 1;
 }

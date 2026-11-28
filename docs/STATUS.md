@@ -92,6 +92,21 @@ Everything in the original plan brief is now built: engines, piano-roll
 UI, per-generator pages, settings load-on-boot, MIDI clock in/out +
 notes in, BLE MIDI, design palette/splash/ABOUT.
 
+**2026-11-28 (v0.7): synth sound control.** The placeholder sine preview
+is now a real little synth (Yakov's call: filter, env, filter env). Mono
+voice: oscillator (SINE/TRI/SAW/SQUARE) -> resonant lowpass (integer SVF,
+coefficients per block) -> ADSR; a separate filter envelope (fast attack,
+adjustable decay + amount) sweeps the cutoff. New SYNTH page (EDIT cycle
+is now MAIN/GEN/DRUM/SYNTH/SYS): FILTER bank on the knobs (CUTOFF, RESO,
+FILT ENV, ENV DECAY), **ENV** button switches to the AMP ENV bank
+(ATTACK/DECAY/SUSTAIN/RELEASE), **ALGORITHM** encoder picks the wave.
+Note-off (gate end or transport stop) now runs the release stage instead
+of cutting. All nine parameters persist (settings record ME05; pre-v0.7
+saves are ignored). Defaults are SAW through a fairly open filter, so it
+sounds alive out of the box. Smoke test now also asserts audible output.
+Identity FM-1_31417; code 102/567 KiB, RAM 21/96 KiB; emulator redeployed
+— the synth is hearable there (Switch on, PLAY).
+
 Not done yet (all need the hardware / Yakov):
 - [ ] First flash + on-device check — docs/FLASHING.md.
 - [ ] Re-capture hub card screenshot after the flash, then submit
