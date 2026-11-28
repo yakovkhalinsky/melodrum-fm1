@@ -1,0 +1,56 @@
+# Flashing Melodrum to the FM-1 — checklist
+
+Current build: **melodrum-0.6.fwsc**, identity **FM-1_31416**
+(code 100/567 KiB, RAM 21/96 KiB). The `.fwsc` is a build artifact
+(gitignored): rebuild per the README, or use `build/melodrum-0.6.fwsc`
+from a checkout that has built it.
+
+## Before you flash
+
+1. **Back up Tessera first.** Open Tessera's web editor and export/save
+   your settings and patterns — flashing Melodrum replaces the firmware,
+   and you want the way back to be boring.
+2. Charge the FM-1 and plug it **straight into the computer** (no hub).
+3. Flash-chip note: newer units with the UC25HQ80 chip (JEDEC `0xB36014`)
+   broke some older firmwares. Current foma accepts it, and Melodrum is
+   built on current foma — but if the installer reports a chip it doesn't
+   like, **stop** and note the JEDEC id; don't force it.
+
+## Install (any one route)
+
+- **foma dev page:** in a foma checkout with Melodrum's `src/` +
+  `firmware.json` copied in, `./fm1 dev`, open the page in Chrome/Edge,
+  Install tab, pick `melodrum-0.6.fwsc`.
+- **`fm1_install.py`** from the foma repo, pointed at the `.fwsc`.
+- **`./fm1 flash`** from the same foma checkout.
+
+## First checks on the device (~10 min)
+
+- [ ] Boot splash shows (~1.6 s), then the main page: EUCLID, 120 BPM.
+- [ ] PLAY starts the sequencer (green block), screen playhead moves.
+- [ ] USB MIDI into Bitwig (or via RK-006 to the rack): melody on ch 1,
+      drums on ch 10 (kick 36 / snare 38 / hat 42).
+- [ ] Keys play notes when stopped; bottom octave sets the root.
+- [ ] EDIT pages: GEN knobs change the pattern; DRUM fills change the
+      groove; SEL/ARP reach hat + accent; OCT ± shifts the window.
+- [ ] SAVE, power off/on: settings come back (load-on-boot).
+- [ ] SYS: LENGTH 16 — roll window follows; CLOCK EXT with an external
+      clock source — header shows its BPM and transport follows.
+- [ ] GLO: BLE MIDI on — the FM-1 appears as a BLE MIDI device.
+- [ ] HOME on the main page: ABOUT shows version + FM-1_31416 + seed.
+- [ ] Note any hanging notes (the known v0.1-simple area) — which
+      control, what you did just before.
+
+## If anything goes wrong
+
+- **USB rescue:** hold **OCT−** while powering on.
+- Two failed boots in a row also drop the unit into rescue automatically.
+- Stock firmware **V15** can always be reinstalled (installers verify
+  its hash), and Tessera can be reflashed the same way as Melodrum.
+
+## After a good first session
+
+- Re-capture the hub card screenshot (the current one predates the
+  v0.5 lane/palette changes) — method in
+  `docs/briefs/2026-11-28-design-colours-icon-boot.md` §4.2a.
+- Then the hub submission pack in `docs/hub-listing.md` is ready to send.

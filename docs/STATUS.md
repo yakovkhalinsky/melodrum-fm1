@@ -81,8 +81,22 @@ State shown on the SYS page. Cost: code 68 -> 100 KiB, RAM 14 -> 21 KiB
 (the BLE stack); still comfortable. Identity FM-1_31416; tests pass;
 emulator redeployed (BLE itself is hardware-only to verify).
 
-Not done yet:
-- [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
+**2026-11-28 (phases complete): ui.c split + flash pack.** The screen
+and page editors moved out of main.c into src/ui.c (shared state in
+src/ui.h); main.c is 219 lines, device build identical in size, tests
+pass — no behaviour change. docs/FLASHING.md is the first-flash
+checklist (Tessera backup, chip note, three install routes, 10-minute
+device checks, rescue paths) and docs/hub-listing.md holds the hub
+submission pack (text updated for clock/BLE; identity FM-1_31416).
+Everything in the original plan brief is now built: engines, piano-roll
+UI, per-generator pages, settings load-on-boot, MIDI clock in/out +
+notes in, BLE MIDI, design palette/splash/ABOUT.
+
+Not done yet (all need the hardware / Yakov):
+- [ ] First flash + on-device check — docs/FLASHING.md.
+- [ ] Re-capture hub card screenshot after the flash, then submit
+      docs/hub-listing.md to the Firmware Hub.
+- [ ] Note-off edge cases from hardware testing (plan brief risk 6).
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
 - [x] Identity settled 2026-11-28: the provisional FM-1_94 stem was claimed
       (Bytemania holds FM-1_94[1-9] on the Firmware Hub, sloopDX FM-1_940);

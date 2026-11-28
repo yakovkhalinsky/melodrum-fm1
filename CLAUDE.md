@@ -2,7 +2,7 @@
 
 - Layout: `src/` is foma-platform C (build by copying into a foma checkout —
   see README). `src/melogen.*` and `src/drummap.*` are platform-free C99 and
-  must stay that way; `src/main.c` is the only file that includes `fm1.h`.
+  must stay that way; `src/main.c` and `src/ui.c` are the only files that include `fm1.h` (ui.c holds the screen/pages; shared state is declared in `src/ui.h`).
 - Hard chip rules: integer-only (no float/double), **no 64-bit division**
   (64-bit multiply + shift instead), no malloc/libc, static buffers only.
 - `src/drummap_data.h` and `tests/golden.h` are GENERATED (tools/*.js) from
