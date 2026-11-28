@@ -82,6 +82,23 @@ a sequencer's regular grid, bars and dot lanes.
 C as the repo/social mark** — or pick one and use it everywhere; the brief
 supports either. B should only survive as a redrawn, simplified tile-M.
 
+### 2.2 Round 2 — iconic, less detailed (2026-11-28, Yakov's direction)
+
+Yakov rejected A–C as too detailed: *"more iconic, less detailed."*
+Round 2 caps each mark at 2–4 flat shapes, no grids, no lanes:
+
+| # | File | Idea | Note |
+| --- | --- | --- | --- |
+| D | `docs/design/concept-d-ring.png` | One thick white ring (the drum / the loop), a green dot at its centre, one amber dot on the ring | Cleanest of all six; reads at 16 px; the ring redraws on-device as a `frame()`-style circle approximation or a thick ring of rects — hardest of the three to draw exactly with foma primitives, easiest as a PNG everywhere else |
+| E | `docs/design/concept-e-bars-dot.png` | Three white bars rising, one green dot over the tallest | Simplest possible "melody rising + current note"; risks reading as a chart / signal icon |
+| F | `docs/design/concept-f-step-play.png` | A white play triangle whose point is cut into sequencer steps, one cyan drum dot below it | Most ownable: play + steps in a single shape, two shapes total; redraws on-device from rects alone (stacked rects for the stepped triangle) |
+
+A–C are superseded unless Yakov says otherwise. The boot spec in §3
+still describes the A redraw; if D/E/F is picked, §3.3's mark block is
+replaced by that concept's shapes at the same position/size (F is a
+drop-in rect construction; D needs a ring approximation — say the word
+and the coordinates get written).
+
 ### 2.1 Usage per surface (whichever concept is picked)
 
 - **Boot splash:** use the rect/line redraw in §3, not the PNG — there is
