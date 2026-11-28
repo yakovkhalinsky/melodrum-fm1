@@ -1,4 +1,4 @@
-/* main.c — Melodrum v0.3: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v0.4: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -9,7 +9,6 @@
 
 #define MELO_CH 0   /* MIDI channel 1 */
 #define DRUM_CH 9   /* MIDI channel 10 */
-#define TICKS_PER_PATTERN 64 /* 32nd notes in 8 beats */
 
 static mg_params_t P;
 static mg_note_t pattern[MG_MAX_NOTES];
@@ -17,6 +16,13 @@ static int pattern_n;
 static dm_t DM;
 static volatile int playing;
 static volatile uint32_t bpm = 120;
+static volatile int tick24;           /* MIDI clock ticks (24/beat) toward the next 32nd */
+static int clock_ext;                 /* 0: own tempo, 1: follow incoming MIDI clock */
+static int sync_out = 1;              /* send clock + transport out over USB */
+static int notes_in = 1;              /* MIDI in: notes thru + root-set when stopped */
+static uint32_t pattern_ticks(void) { return P.length64 / 8; } /* 32nd notes in the pattern */
+static uint32_t cur_bpm(void) { if (clock_ext) { uint32_t b = clock_bpm() / 100; if (b) return b; } return bpm; }
+static void apply_clock(void) { clock_follow(clock_ext ? MIDI_ANY : 0); clock_send(sync_out); clock_tempo(bpm * 100); }
 static volatile uint32_t tick32;      /* current 32nd-note index in the pattern */
 static uint32_t seed_counter = 1;
 
@@ -63,14 +69,14 @@ static void regen(void) { pattern_n = mg_generate(&P, pattern, pattern_n, patter
 typedef struct { uint32_t magic, seed, bpm; uint8_t gen, scale, key, oct_lo, oct_hi;
                  uint8_t pulses, steps, rotation, pitch_mode, order, source, direction, octaves;
                  uint8_t x, y, f0, f1, chaos, pattern_set, mode0, mode1;
-                 uint16_t density, gate64; uint8_t velocity, pad[3]; } saved_t;
-#define SAVE_MAGIC 0x4D453033u /* "ME03" */
+                 uint16_t density, gate64; uint8_t velocity, clock_ext, sync_out, notes_in; uint16_t length64, pad; } saved_t;
+#define SAVE_MAGIC 0x4D453034u /* "ME04" */
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static void save_settings(void) {
   saved_t v = { SAVE_MAGIC, P.seed, bpm, P.gen, P.scale, P.key, P.oct_lo, P.oct_hi,
                 P.pulses, P.steps, P.rotation, P.pitch_mode, P.order, P.source, P.direction, P.octaves,
                 DM.x, DM.y, DM.fill[0], DM.fill[1], DM.chaos, DM.pattern_set, DM.mode[0], DM.mode[1],
-                P.density_q16, P.gate64, P.velocity, { 0, 0, 0 } };
+                P.density_q16, P.gate64, P.velocity, (uint8_t)clock_ext, (uint8_t)sync_out, (uint8_t)notes_in, P.length64, 0 };
   settings_save(&v, sizeof v);
 }
 static void load_settings(void) {
@@ -87,12 +93,15 @@ static void load_settings(void) {
   DM.x = v.x; DM.y = v.y; DM.fill[0] = v.f0; DM.fill[1] = v.f1; DM.chaos = v.chaos;
   DM.pattern_set = v.pattern_set & 1; DM.mode[0] = v.mode0 % 3; DM.mode[1] = v.mode1 % 4;
   P.density_q16 = v.density; P.gate64 = (uint16_t)clampi(v.gate64, 8, 120); P.velocity = (uint8_t)clampi(v.velocity, 40, 127);
+  clock_ext = v.clock_ext & 1; sync_out = v.sync_out & 1; notes_in = v.notes_in & 1;
+  P.length64 = (uint16_t)clampi(v.length64, 256, 1024); if (P.length64 % 256) P.length64 = 512;
 }
 void setup(void) {
   mg_defaults(&P);
   P.gen = MG_GEN_EUCLIDEAN; P.scale = MG_SCALE_MINOR; P.seed = 42;
   dm_init(&DM); DM.fill[0] = 200; DM.fill[1] = 180; DM.x = 64; DM.y = 128;
   load_settings();
+  apply_clock();
   regen();
   clear(BLACK);
 }
@@ -102,18 +111,22 @@ static void audio_step(uint32_t frames_per_beat) {
   uint32_t start64 = tick32 * 8;
   for (int i = 0; i < pattern_n; i++) if (pattern[i].start64 == start64) trigger_melo(&pattern[i], frames_per_beat);
   if ((tick32 & 1) == 0) { dm_event_t ev[2]; int n = dm_on_clock(&DM, ev); for (int i = 0; i < n; i++) trigger_drum(&ev[i]); }
-  tick32 = (tick32 + 1) % TICKS_PER_PATTERN;
+  tick32 = (tick32 + 1) % pattern_ticks();
 }
 
 void audio(int32_t *out, uint32_t frames) {
-  static uint32_t sample_count, samples_per_tick;
-  uint32_t frames_per_beat = (SAMPLE_RATE * 60u) / bpm;
-  samples_per_tick = frames_per_beat / 8; /* a 32nd note */
+  uint32_t frames_per_beat = (SAMPLE_RATE * 60u) / cur_bpm();
+  /* the platform clock helper (24 ticks/beat) drives the sequencer: its own
+   * tempo, or the followed clock. 3 ticks = a 32nd note. Events are applied
+   * at block start (<= 1 block of jitter). */
+  const clock_event_t *ev; int nev = clock_events(&ev);
+  for (int i = 0; i < nev; i++) {
+    if (ev[i].what == CLOCK_START) { tick32 = 0; tick24 = 0; DM.step = 0; playing = 1; }
+    else if (ev[i].what == CLOCK_STOP) playing = 0;
+    else if (ev[i].what == CLOCK_CONTINUE) playing = 1;
+    else if (ev[i].what == CLOCK_TICK && playing && ++tick24 >= 3) { tick24 = 0; audio_step(frames_per_beat); }
+  }
   for (uint32_t i = 0; i < frames; i++) {
-    if (playing) {
-      if (sample_count == 0) audio_step(frames_per_beat);
-      if (++sample_count >= samples_per_tick) sample_count = 0;
-    }
     int32_t s = 0;
     if (melo_voice.active) {
       melo_voice.phase += melo_voice.inc;
@@ -191,7 +204,7 @@ static void draw_tile(int x, const char *label, int val, int max) {
   rect(x, 232, (72 * val) / (max > 0 ? max : 1), 5, WHITE);
 }
 /* ---- pages + parameter editing (v0.3) ---- */
-static int page; /* 0 MAIN, 1 GEN, 2 DRUM */
+static int page; /* 0 MAIN, 1 GEN, 2 DRUM, 3 SYS */
 static const char *SRC_NAMES[3] = { "AUTO", "MOTIF", "PATTERN" };
 static const char *PITCH_NAMES[3] = { "WALK", "CYCLE", "RAND" };
 static const char *DIR_NAMES[5] = { "UP", "DOWN", "UP-DN", "DN-UP", "RAND" };
@@ -272,10 +285,28 @@ static void drum_adjust(int i, int e) {
   else DM.pattern_set = (uint8_t)((DM.pattern_set + 1) & 1), (void)sg;
   compute_drum_hits();
 }
-static void draw_param_page(int drum) {
+/* SYS page: clock source, pattern length, sync out, notes in */
+static void sys_info(int i, char *label, char *val, int *frac) {
+  const char *l = i == 0 ? "CLOCK" : i == 1 ? "LENGTH" : i == 2 ? "SYNC OUT" : "NOTES IN";
+  int k = 0; while (l[k]) label[k] = l[k], k++; label[k] = 0;
+  const char *v = 0;
+  if (i == 0) { v = clock_ext ? "EXT" : "INT"; *frac = clock_ext * 100; }
+  else if (i == 1) { numval(val, (int)(P.length64 / 64)); *frac = (int)(P.length64 / 64) * 100 / 16; return; }
+  else if (i == 2) { v = sync_out ? "ON" : "OFF"; *frac = sync_out * 100; }
+  else { v = notes_in ? "ON" : "OFF"; *frac = notes_in * 100; }
+  int j = 0; while (v[j]) val[j] = v[j], j++; val[j] = 0;
+}
+static void sys_adjust(int i, int e) {
+  int sg = e > 0 ? 1 : -1; (void)sg;
+  if (i == 0) { clock_ext = !clock_ext; apply_clock(); show_popup("CLOCK", clock_ext ? "EXT" : "INT"); }
+  else if (i == 1) { int beats = (int)(P.length64 / 64); beats = beats >= 16 ? 4 : beats * 2; P.length64 = (uint16_t)(beats * 64); if (tick32 >= pattern_ticks()) tick32 = 0; regen(); }
+  else if (i == 2) { sync_out = !sync_out; clock_send(sync_out); }
+  else notes_in = !notes_in;
+}
+static void draw_param_page(int kind) {
   for (int i = 0; i < 4; i++) {
     char label[12], val[16]; int frac = 0;
-    if (drum) drum_info(i, label, val, &frac); else gen_info(i, label, val, &frac);
+    if (kind == 1) drum_info(i, label, val, &frac); else if (kind == 2) sys_info(i, label, val, &frac); else gen_info(i, label, val, &frac);
     int x = 8 + (i & 1) * 114, y = 52 + (i >> 1) * 66;
     rect(x, y, 110, 60, SHADE);
     text(x + 8, y + 6, label, DIM, FONT_SMALL);
@@ -295,7 +326,7 @@ static void draw(void) {
   clear(BLACK);
   rect(8, 8, 14, 14, playing ? ACCENT : DIM);
   text(28, 6, GEN_NAMES[P.gen & 3], WHITE, FONT_BIG);
-  format_int(buf, (int32_t)bpm); text(168, 6, buf, WHITE, FONT_BIG);
+  if (clock_ext && !clock_bpm()) text(168, 6, "EXT", DIM, FONT_BIG); else { format_int(buf, (int32_t)cur_bpm()); text(168, 6, buf, WHITE, FONT_BIG); }
   if (page == 0) {
     text(8, 32, SCALE_NAMES[P.scale % MG_SCALE_COUNT], WHITE, FONT_SMALL);
     text(96, 32, "SEED ", DIM, FONT_SMALL); format_int(buf, (int32_t)P.seed); text(134, 32, buf, WHITE, FONT_SMALL);
@@ -309,12 +340,17 @@ static void draw(void) {
     text(8, 32, "GEN PARAMS", ACCENT, FONT_SMALL);
     text(120, 32, "EDIT:NEXT  HOME:MAIN", DIM, FONT_SMALL);
     draw_param_page(0);
-  } else {
+  } else if (page == 2) {
     text(8, 32, "DRUM  A:", ACCENT, FONT_SMALL); text(72, 32, PART_NAMES[DM.mode[0] % 3], WHITE, FONT_SMALL);
     text(128, 32, "B:", DIM, FONT_SMALL); text(152, 32, PART_NAMES[DM.mode[1] % 4], WHITE, FONT_SMALL);
     text(8, 224, "SEL:A PART   ARP:B PART", DIM, FONT_SMALL);
     draw_param_page(1);
     draw_lane();
+  } else {
+    text(8, 32, "SYS", ACCENT, FONT_SMALL);
+    text(64, 32, clock_ext ? "FOLLOWING MIDI CLOCK" : "OWN TEMPO", DIM, FONT_SMALL);
+    draw_param_page(2);
+    text(8, 196, "LENGTH IN BEATS; CLOCK EXT = USB/TRS IN", DIM, FONT_SMALL);
   }
   if ((int32_t)(popup_until - millis()) > 0) {
     rect(20, 96, 200, 44, BLACK); rect(20, 96, 200, 2, WHITE); rect(20, 138, 200, 2, WHITE);
@@ -324,12 +360,16 @@ static void draw(void) {
 }
 
 void loop(void) {
-  if (button_pressed(BTN_PLAY)) { playing = !playing; if (playing) { tick32 = 0; DM.step = 0; midi_send(0xFA, 0, 0); } else midi_send(0xFC, 0, 0); dirty = 1; }
+  if (button_pressed(BTN_PLAY)) {
+    if (clock_ext) show_popup("EXT CLOCK", 0);
+    else if (playing) clock_stop(); else clock_start();
+    dirty = 1;
+  }
   if (button_pressed(BTN_SEQ)) { P.seed = ++seed_counter * 2654435761u; regen(); show_popup("SEED", 0); dirty = 1; }
   if (button_pressed(BTN_REC)) { P.seed = random32() | 1; regen(); show_popup("SEED", 0); dirty = 1; }
   if (button_pressed(BTN_SAVE)) { save_settings(); show_popup("SAVED", 0); dirty = 1; }
   int32_t e;
-  if (button_pressed(BTN_EDIT)) { page = (page + 1) % 3; show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : "MAIN", 0); dirty = 1; }
+  if (button_pressed(BTN_EDIT)) { page = (page + 1) % 4; show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : page == 3 ? "SYS" : "MAIN", 0); dirty = 1; }
   if (button_pressed(BTN_HOME)) { page = 0; dirty = 1; }
   { int ou = button_pressed(BTN_OCT_UP), od = button_pressed(BTN_OCT_DOWN);
     if (ou || od) {
@@ -344,12 +384,18 @@ void loop(void) {
     if ((e = encoder(ENC_KNOB1)) != 0) { int d = (int)P.density_q16 + (int)e * 2048; P.density_q16 = (uint16_t)(d < 0 ? 0 : d > 65535 ? 65535 : d); regen(); dirty = 1; }
     if ((e = encoder(ENC_KNOB2)) != 0) { int v = (int)DM.x + (int)e * 4; DM.x = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); compute_drum_hits(); dirty = 1; }
     if ((e = encoder(ENC_KNOB3)) != 0) { int v = (int)DM.y + (int)e * 4; DM.y = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); compute_drum_hits(); dirty = 1; }
-    if ((e = encoder(ENC_KNOB4)) != 0) { int v = (int)bpm + (int)e; bpm = (uint32_t)(v < 40 ? 40 : v > 240 ? 240 : v); dirty = 1; }
+    if ((e = encoder(ENC_KNOB4)) != 0) { int v = (int)bpm + (int)e; bpm = (uint32_t)(v < 40 ? 40 : v > 240 ? 240 : v); clock_tempo(bpm * 100); dirty = 1; }
   } else {
     static const int KN[4] = { ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4 };
-    for (int k = 0; k < 4; k++) if ((e = encoder(KN[k])) != 0) { if (page == 1) gen_adjust(k, (int)e); else drum_adjust(k, (int)e); dirty = 1; }
+    for (int k = 0; k < 4; k++) if ((e = encoder(KN[k])) != 0) { if (page == 1) gen_adjust(k, (int)e); else if (page == 2) drum_adjust(k, (int)e); else sys_adjust(k, (int)e); dirty = 1; }
   }
   if (!playing) { /* keys play manually; bottom octave also sets the root */
+  { uint8_t st, a, b;
+    while (midi_read(&st, &a, &b)) {
+      if (!notes_in) continue;
+      if ((st & 0xF0) == 0x90 && b > 0) { midi_send(st, a, b); if (!playing) { P.key = a % 12; regen(); dirty = 1; } }
+      else if ((st & 0xF0) == 0x80 || ((st & 0xF0) == 0x90 && b == 0)) midi_send(st, a, b);
+    } }
     for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) {
       midi_note_on(MELO_CH, (uint8_t)(KEY_FIRST_NOTE + k), 100);
       if (k < 12) { P.key = (uint8_t)k; regen(); dirty = 1; }

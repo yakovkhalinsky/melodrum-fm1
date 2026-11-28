@@ -43,6 +43,21 @@ the base pattern, not an exact preview (chaos re-rolls per loop on-device).
 main.c is 361 lines — splitting the pages into a ui.c is the next tidy-up
 candidate if it grows again.
 
+**2026-11-28 (later still): v0.4 built.** MIDI clock + input, on foma's
+clock helper (firmware.json midi_clock: true). The sequencer is now driven
+by clock_events() in audio() (24 ticks/beat, 3 ticks = a 32nd) instead of
+its own sample counter; events apply at block start (<= 1 block jitter).
+New SYS page (EDIT cycles MAIN/GEN/DRUM/SYS): CLOCK INT/EXT (follow USB or
+TRS clock + transport; header shows the followed BPM, EXT until one is
+seen), LENGTH 4/8/16 beats (melody pattern; drums keep their 32-step loop;
+the roll window follows the playhead, window number at the roll's right),
+SYNC OUT (clock + transport over USB), NOTES IN (MIDI notes thru; when
+stopped, a played note also sets the root, like the keys). PLAY in EXT
+mode just shows "EXT CLOCK" — transport belongs to the source. Settings
+record bumped to "ME04" with the new fields. Identity FM-1_31414; fwsc
+code 66/567 KiB; host tests pass (stub platform gained a 120 BPM clock);
+emulator redeployed.
+
 Not done yet:
 - [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).

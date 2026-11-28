@@ -21,6 +21,17 @@ void midi_send(uint8_t status, uint8_t d1, uint8_t d2) {
   (void)d1; (void)d2;
   if ((status & 0xf0) == 0x90 && d2 > 0) { if ((status & 0xf) == 0) noteons_ch1++; if ((status & 0xf) == 9) noteons_ch10++; }
 }
+static clock_event_t evbuf[40]; static int ck_running, ck_pstart, ck_pstop; static uint32_t ck_acc;
+void clock_follow(int f) { (void)f; } void clock_send(int o) { (void)o; } void clock_tempo(uint32_t b) { (void)b; }
+void clock_start(void) { ck_pstart = 1; } void clock_continue(void) { } void clock_stop(void) { ck_pstop = 1; }
+uint32_t clock_bpm(void) { return 12000; }
+int clock_events(const clock_event_t **ev) {
+  int n = 0;
+  if (ck_pstart) { evbuf[n].at = 0; evbuf[n].what = CLOCK_START; n++; ck_pstart = 0; ck_running = 1; ck_acc = 0; }
+  if (ck_pstop) { evbuf[n].at = 0; evbuf[n].what = CLOCK_STOP; n++; ck_pstop = 0; ck_running = 0; }
+  if (ck_running) { ck_acc += 256 * 100; while (ck_acc >= 91875 && n < 40) { evbuf[n].at = 0; evbuf[n].what = CLOCK_TICK; n++; ck_acc -= 91875; } }
+  *ev = evbuf; return n;
+}
 int settings_load(void *p, uint32_t n) { (void)p; (void)n; return -1; }
 int settings_save(const void *p, uint32_t n) { (void)p; (void)n; return 0; }
 int32_t sine(uint32_t phase) { return (int32_t)((phase >> 16) & 0x7fff) - 16384; }

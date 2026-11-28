@@ -23,7 +23,13 @@ enum { FONT_SMALL, FONT_BIG };
 void clear(uint16_t color); void pixel(int x, int y, uint16_t color);
 void rect(int x, int y, int w, int h, uint16_t color);
 int text(int x, int y, const char *s, uint16_t color, int font);
+enum { MIDI_USB = 1, MIDI_TRS = 2, MIDI_BLE = 4, MIDI_ANY = 7 };
 int midi_read(uint8_t *status, uint8_t *d1, uint8_t *d2);
+enum { CLOCK_TICK = 1, CLOCK_START, CLOCK_CONTINUE, CLOCK_STOP };
+typedef struct { uint16_t at; uint8_t what; } clock_event_t;
+void clock_follow(int from); void clock_send(int on); void clock_tempo(uint32_t bpm100);
+void clock_start(void); void clock_continue(void); void clock_stop(void);
+int clock_events(const clock_event_t **ev); uint32_t clock_bpm(void);
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 #define SETTINGS_MAX 12276u
 int settings_load(void *p, uint32_t n); int settings_save(const void *p, uint32_t n);

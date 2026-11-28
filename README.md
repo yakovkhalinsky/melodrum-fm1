@@ -11,9 +11,9 @@ Status: [docs/STATUS.md](docs/STATUS.md)
 > The FM-1's TRS jack is MIDI **in** only — there is no DIN/TRS MIDI out.
 > For eurorack, route USB MIDI via a computer or a USB-MIDI bridge (e.g. RK-006).
 
-## Controls (v0.3)
+## Controls (v0.4)
 
-Three pages: **EDIT** cycles MAIN → GEN → DRUM, **HOME** returns to MAIN.
+Four pages: **EDIT** cycles MAIN → GEN → DRUM → SYS, **HOME** returns to MAIN.
 
 | Control | Does |
 | --- | --- |
@@ -38,6 +38,12 @@ DRUM page: KNOB1 Fill A · KNOB2 Fill B · KNOB3 chaos · KNOB4 pattern set
 (Grids 2 / classic Grids). **SEL** cycles channel A's part (kick/snare/hat),
 **ARP** cycles channel B's (snare/hat/kick/accent).
 
+SYS page: KNOB1 clock source (internal tempo / follow MIDI clock in over
+USB or the TRS jack, transport included) · KNOB2 pattern length (4/8/16
+beats; drums always loop 32 steps) · KNOB3 sync out (send clock +
+transport over USB) · KNOB4 notes in (MIDI notes thru; a note played
+while stopped also sets the root).
+
 ## Verify without hardware
 
 ```sh
@@ -61,7 +67,7 @@ Canonical route (needs only Docker), from a foma checkout:
 git clone https://github.com/konsumer/foma
 cp src/* foma/src/          # from this repo's root
 cp firmware.json foma/
-cd foma && ./fm1 build    # -> build/melodrum-0.3.fwsc  (identity FM-1_31413; needs tools/foma-identity.patch in the foma checkout)
+cd foma && ./fm1 build    # -> build/melodrum-0.4.fwsc  (identity FM-1_31414; needs tools/foma-identity.patch in the foma checkout)
 ./fm1 dev                 # emulator + installer at http://localhost:8000
 ```
 
@@ -75,7 +81,7 @@ that can target wasm32 on PATH (we used `zig cc` via pip `ziglang`), then
 1. **Back up first** — in Tessera's web editor, save a complete backup.
 2. Charge the FM-1, plug it straight into the computer (no hub), data cable.
 3. Easiest: `./fm1 flash` in the foma checkout, or open the installer page
-   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-0.3.fwsc`.
+   (`./fm1 dev` → Install tab, Chrome/Edge) and pick `melodrum-0.4.fwsc`.
    Or use Tessera's installer / `fm1_install.py` with the same file.
 4. Don't unplug while it writes (~a minute).
 5. Recovery if anything goes wrong: hold **OCT−** while switching on for USB
