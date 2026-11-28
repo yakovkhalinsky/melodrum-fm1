@@ -1,4 +1,4 @@
-/* main.c — Melodrum v0.4: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
+/* main.c — Melodrum v0.5: Melogen + DrumMap on the M-Vave FM-1, on the foma platform.
  * Pages: MAIN (roll) / GEN (generator params) / DRUM (fills, chaos, parts) — EDIT cycles, HOME returns.
  * Everything except this file is platform-free C99 (see tests/).
  * MIDI out: USB (TRS on the FM-1 is input-only). Melody ch 1, drums ch 10.
@@ -151,9 +151,14 @@ void audio(int32_t *out, uint32_t frames) {
 static const char *GEN_NAMES[4] = { "RANDOM", "MARKOV", "EUCLID", "CONTOUR" };
 static const char *SCALE_NAMES[MG_SCALE_COUNT] = { "MAJOR", "MINOR", "DORIAN", "PHRYG", "LYDIAN", "MIXOLYD",
                                                    "PENT+", "PENT-", "BLUES", "CHROM", "WHOLE", "HARM" };
-#define ACCENT ((uint16_t)0x07E0u) /* green: playhead only, everything else monochrome */
+#define ACCENT ((uint16_t)0x07E0u) /* PLAY green: transport/playhead ONLY (design brief rule 1) */
 #define DIM    ((uint16_t)0x4208u)
 #define SHADE  ((uint16_t)0x2104u)
+#define MID    ((uint16_t)0x8410u) /* inactive drum dots, secondary elements */
+#define SOFT   ((uint16_t)0xE75Du) /* body text (ABOUT) */
+#define MELO   ((uint16_t)0xFD80u) /* amber: GEN page accent */
+#define DRUMC  ((uint16_t)0x065Fu) /* cyan: DRUM page accent */
+#define GENC   ((uint16_t)0xB41Fu) /* violet: SYS page accent */
 static int dirty = 1;
 static char popup[28]; static uint32_t popup_until;
 static void show_popup(const char *a, const char *b) {
@@ -179,7 +184,9 @@ static void draw_roll(void) {
   if (anchor + rows > np) anchor = np - rows;
   if (anchor < 0) anchor = 0;
   int cur = (int)(tick32 / 2);
-  rect(ROLL_X + cur * 6, ROLL_Y, 6, rows * 8, SHADE); /* playhead column */
+  int win = (cur / 32) * 32; /* visible 32-step window (pattern length > 2 bars) */
+  rect(ROLL_X + (cur - win) * 6, ROLL_Y, 6, rows * 8, SHADE); /* playhead column */
+  if (pattern_ticks() > 64) { char wb[4]; format_int(wb, (int32_t)(win / 32 + 1)); text(224, ROLL_Y, wb, DIM, FONT_SMALL); }
   for (int r = 0; r < rows; r++) { /* root-row ticks on the left axis */
     int idx = anchor + (rows - 1 - r);
     if (np && pitches[idx] % 12 == P.key) rect(14, ROLL_Y + r * 8 + 3, 6, 2, DIM);
@@ -189,11 +196,13 @@ static void draw_roll(void) {
     int idx = -1;
     for (int j = 0; j < np; j++) if (pitches[j] == pattern[i].pitch) { idx = j; break; }
     if (idx < anchor || idx >= anchor + rows) continue;
-    int col = pattern[i].start64 / 16, w = (pattern[i].dur64 / 16) * 6 - 1;
+    int col = pattern[i].start64 / 16;
+    if (col < win || col >= win + 32) continue;
+    int w = (pattern[i].dur64 / 16) * 6 - 1;
     if (w < 3) w = 3;
-    if (col * 6 + w > 192) w = 192 - col * 6;
+    if ((col - win) * 6 + w > 192) w = 192 - (col - win) * 6;
     int r = rows - 1 - (idx - anchor);
-    rect(ROLL_X + col * 6, ROLL_Y + r * 8 + 1, w, 6, col == cur ? ACCENT : WHITE);
+    rect(ROLL_X + (col - win) * 6, ROLL_Y + r * 8 + 1, w, 6, col == cur ? ACCENT : WHITE);
   }
 }
 static void draw_tile(int x, const char *label, int val, int max) {
@@ -308,11 +317,12 @@ static void draw_param_page(int kind) {
     char label[12], val[16]; int frac = 0;
     if (kind == 1) drum_info(i, label, val, &frac); else if (kind == 2) sys_info(i, label, val, &frac); else gen_info(i, label, val, &frac);
     int x = 8 + (i & 1) * 114, y = 52 + (i >> 1) * 66;
+    uint16_t acc = kind == 1 ? DRUMC : kind == 2 ? GENC : MELO;
     rect(x, y, 110, 60, SHADE);
     text(x + 8, y + 6, label, DIM, FONT_SMALL);
-    text(x + 8, y + 22, val, WHITE, FONT_BIG);
+    text(x + 8, y + 22, val, acc, FONT_BIG);
     rect(x + 8, y + 48, 94, 5, DIM);
-    rect(x + 8, y + 48, (94 * frac) / 100, 5, WHITE);
+    rect(x + 8, y + 48, (94 * frac) / 100, 5, acc);
   }
 }
 static void draw_lane(void) {
@@ -320,9 +330,54 @@ static void draw_lane(void) {
   text(2, 186, "K", DIM, FONT_SMALL); text(2, 196, "S", DIM, FONT_SMALL); text(2, 206, "H", DIM, FONT_SMALL);
   for (int s2 = 0; s2 < 32; s2++) for (int part = 0; part < 3; part++)
     if (drum_hits[s2] & (1u << part)) rect(ROLL_X + s2 * 6 + 1, 188 + part * 10, 4, 4, s2 == cur ? ACCENT : WHITE);
+    else rect(ROLL_X + s2 * 6 + 2, 189 + part * 10, 2, 2, MID);
+}
+/* the identity as the device reports it: build.py defines FELUCCA_ID for
+ * the device build only; the emulator build reconstructs it from the stem
+ * + the version's last digit (firmware.json stays the source of truth) */
+static const char *reported_id(void) {
+#ifdef FELUCCA_ID
+  return FELUCCA_ID;
+#else
+  static char b[16]; int i = 0; const char *stem = "FM-1_3141";
+  while (stem[i]) { b[i] = stem[i]; i++; }
+  int n = 0; while (APP_VER[n]) n++;
+  b[i++] = APP_VER[n - 1]; b[i] = 0; return b;
+#endif
+}
+/* ---- boot splash (design brief s3.3, concept A redraw) + ABOUT (s4.1) ---- */
+static int about;
+static void draw_splash(void) {
+  clear(BLACK);
+  for (int i = 0; i < 6; i++) rect(60 + i * 24, 28, 1, 84, SHADE);
+  for (int i = 0; i < 4; i++) rect(60, 28 + i * 28, 121, 1, SHADE);
+  rect(141, 20, 5, 100, ACCENT); /* playhead first, amber bar drawn over it */
+  rect(64, 92, 14, 16, WHITE); rect(88, 80, 14, 28, WHITE); rect(112, 64, 14, 44, WHITE); rect(160, 44, 14, 64, WHITE);
+  rect(136, 52, 14, 56, MELO);
+  { static const int xs[4] = { 64, 88, 112, 160 };
+    for (int r = 0; r < 3; r++) for (int i = 0; i < 4; i++) rect(xs[i], 122 + r * 12, 6, 6, DRUMC); }
+  text(56, 164, "MELODRUM", WHITE, FONT_BIG);
+  { char vb[12]; int i = 0; vb[0] = 'V'; while (APP_VER[i] && i < 9) { vb[1 + i] = APP_VER[i]; i++; } vb[1 + i] = 0;
+    text((240 - text_width(vb, FONT_SMALL)) / 2, 204, vb, DIM, FONT_SMALL); }
+  text((240 - text_width(reported_id(), FONT_SMALL)) / 2, 222, reported_id(), DIM, FONT_SMALL);
+}
+static void draw_about(void) {
+  char buf[24];
+  clear(BLACK);
+  text(8, 8, "MELODRUM", WHITE, FONT_BIG);
+  text(8, 52, "VERSION ", DIM, FONT_SMALL); text(80, 52, APP_VER, SOFT, FONT_SMALL);
+  text(8, 69, "IDENTITY ", DIM, FONT_SMALL); text(80, 69, reported_id(), SOFT, FONT_SMALL);
+  text(8, 86, "SEED ", DIM, FONT_SMALL); format_int(buf, (int32_t)P.seed); text(80, 86, buf, SOFT, FONT_SMALL);
+  text(8, 103, "MELO CH 1 - DRUM CH 10", SOFT, FONT_SMALL);
+  text(8, 120, "USB MIDI OUT - NO TRS OUT", SOFT, FONT_SMALL);
+  text(8, 154, "MELOGEN + DRUMMAP", SOFT, FONT_SMALL);
+  text(8, 171, "BY YAKOV KHALINSKY", SOFT, FONT_SMALL);
+  text(8, 188, "GPL-3.0 - FOMA PLATFORM", SOFT, FONT_SMALL);
+  text(8, 205, "GRIDS (C) MUTABLE INSTRUMENTS", SOFT, FONT_SMALL);
 }
 static void draw(void) {
   char buf[40];
+  if (about) { draw_about(); dirty = 0; return; }
   clear(BLACK);
   rect(8, 8, 14, 14, playing ? ACCENT : DIM);
   text(28, 6, GEN_NAMES[P.gen & 3], WHITE, FONT_BIG);
@@ -337,17 +392,17 @@ static void draw(void) {
     draw_tile(84, "DM X", DM.x, 255);
     draw_tile(160, "DM Y", DM.y, 255);
   } else if (page == 1) {
-    text(8, 32, "GEN PARAMS", ACCENT, FONT_SMALL);
+    rect(8, 35, 6, 6, MELO); text(20, 32, "GEN PARAMS", WHITE, FONT_SMALL);
     text(120, 32, "EDIT:NEXT  HOME:MAIN", DIM, FONT_SMALL);
     draw_param_page(0);
   } else if (page == 2) {
-    text(8, 32, "DRUM  A:", ACCENT, FONT_SMALL); text(72, 32, PART_NAMES[DM.mode[0] % 3], WHITE, FONT_SMALL);
+    rect(8, 35, 6, 6, DRUMC); text(20, 32, "DRUM  A:", WHITE, FONT_SMALL); text(92, 32, PART_NAMES[DM.mode[0] % 3], WHITE, FONT_SMALL);
     text(128, 32, "B:", DIM, FONT_SMALL); text(152, 32, PART_NAMES[DM.mode[1] % 4], WHITE, FONT_SMALL);
     text(8, 224, "SEL:A PART   ARP:B PART", DIM, FONT_SMALL);
     draw_param_page(1);
     draw_lane();
   } else {
-    text(8, 32, "SYS", ACCENT, FONT_SMALL);
+    rect(8, 35, 6, 6, GENC); text(20, 32, "SYS", WHITE, FONT_SMALL);
     text(64, 32, clock_ext ? "FOLLOWING MIDI CLOCK" : "OWN TEMPO", DIM, FONT_SMALL);
     draw_param_page(2);
     text(8, 196, "LENGTH IN BEATS; CLOCK EXT = USB/TRS IN", DIM, FONT_SMALL);
@@ -360,6 +415,25 @@ static void draw(void) {
 }
 
 void loop(void) {
+  static uint32_t splash_until; static int splash_drawn, splash_done;
+  if (!splash_done) {
+    if (!splash_until) splash_until = millis() + 1600;
+    int dismiss = 0;
+    for (int b = 0; b < BTN_COUNT; b++) if (button_pressed(b)) dismiss = 1;
+    for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) dismiss = 1;
+    for (int e2 = 0; e2 < ENC_COUNT; e2++) if (encoder(e2)) dismiss = 1;
+    if (dismiss || (int32_t)(millis() - splash_until) >= 0) { splash_done = 1; dirty = 1; }
+    else { if (!splash_drawn) { draw_splash(); splash_drawn = 1; } return; }
+  }
+  if (about) {
+    int exit = 0;
+    for (int b = 0; b < BTN_COUNT; b++) if (button_pressed(b)) exit = 1;
+    for (int k = 0; k < KEY_COUNT; k++) if (key_pressed(k)) exit = 1;
+    for (int e2 = 0; e2 < ENC_COUNT; e2++) if (encoder(e2)) exit = 1;
+    if (exit) about = 0;
+    if (dirty || exit) draw();
+    return;
+  }
   if (button_pressed(BTN_PLAY)) {
     if (clock_ext) show_popup("EXT CLOCK", 0);
     else if (playing) clock_stop(); else clock_start();
@@ -370,7 +444,7 @@ void loop(void) {
   if (button_pressed(BTN_SAVE)) { save_settings(); show_popup("SAVED", 0); dirty = 1; }
   int32_t e;
   if (button_pressed(BTN_EDIT)) { page = (page + 1) % 4; show_popup(page == 1 ? "GEN PARAMS" : page == 2 ? "DRUM" : page == 3 ? "SYS" : "MAIN", 0); dirty = 1; }
-  if (button_pressed(BTN_HOME)) { page = 0; dirty = 1; }
+  if (button_pressed(BTN_HOME)) { if (page == 0) about = 1; else page = 0; dirty = 1; }
   { int ou = button_pressed(BTN_OCT_UP), od = button_pressed(BTN_OCT_DOWN);
     if (ou || od) {
     int d = ou ? 1 : -1;

@@ -23,6 +23,13 @@ enum { FONT_SMALL, FONT_BIG };
 void clear(uint16_t color); void pixel(int x, int y, uint16_t color);
 void rect(int x, int y, int w, int h, uint16_t color);
 int text(int x, int y, const char *s, uint16_t color, int font);
+int text_width(const char *s, int font); int text_height(int font);
+#ifndef APP_VER
+#define APP_VER "test"
+#endif
+#ifndef FELUCCA_ID
+#define FELUCCA_ID "FM-1_00000"
+#endif
 enum { MIDI_USB = 1, MIDI_TRS = 2, MIDI_BLE = 4, MIDI_ANY = 7 };
 int midi_read(uint8_t *status, uint8_t *d1, uint8_t *d2);
 enum { CLOCK_TICK = 1, CLOCK_START, CLOCK_CONTINUE, CLOCK_STOP };

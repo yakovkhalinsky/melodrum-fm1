@@ -58,6 +58,20 @@ record bumped to "ME04" with the new fields. Identity FM-1_31414; fwsc
 code 66/567 KiB; host tests pass (stub platform gained a 120 BPM clock);
 emulator redeployed.
 
+**2026-11-28 (v0.5): design brief implemented.** Palette per brief s1:
+MID grey (empty drum-lane cells now show as small MID dots), per-page
+accents (MELO amber on GEN, DRUM cyan on DRUM, GEN violet on SYS) on tile
+values/bars and page-title blocks; green stays transport-only (the page
+titles no longer use it). Boot splash per brief s3.3 (concept A redraw,
+1,600 ms, any input dismisses) with version/identity centred via
+text_width; identity comes from build.py's FELUCCA_ID on device and is
+reconstructed (stem + version digit) in the emulator build, which does
+not get that define. ABOUT view per s4.1: HOME on the main page opens it
+(name, version, reported identity, live seed, channels, credits/GPL);
+any input exits. Also fixed: the v0.4 pattern LENGTH was not windowed in
+the piano roll (notes past step 32 were clipped) — the roll now follows
+the playhead window. Identity FM-1_31415; code 68/567 KiB; tests pass.
+
 Not done yet:
 - [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
@@ -68,6 +82,6 @@ Not done yet:
       package format allows 20 chars and the device identity field is 27
       bytes, so the build uses the recorded patch tools/foma-identity.patch.
       Rebuilt + emulator redeployed with identity FM-1_31411.
-- [ ] v0.2 candidates: Markov from the live pattern, generator parameter pages
-      (pulses/steps, fills, chaos on encoders), BLE MIDI option, settings load on boot
-      (currently save-only), note-off edge cases from hardware testing.
+- [x] v0.2 candidates, all since landed: Markov live-pattern source (v0.3 GEN
+      page), generator parameter pages (v0.3), settings load on boot (v0.3).
+      BLE MIDI and note-off edge cases remain — see below.

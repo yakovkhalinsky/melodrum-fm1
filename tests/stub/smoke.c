@@ -5,17 +5,19 @@
 #include <string.h>
 #include "fm1.h"
 static uint32_t now_ms, rng = 12345;
-static int play_presses = 1, noteons_ch1, noteons_ch10;
+static int play_done, noteons_ch1, noteons_ch10;
 uint32_t millis(void) { return now_ms; }
 int key_held(int k) { (void)k; return 0; } int key_pressed(int k) { (void)k; return 0; } int key_released(int k) { (void)k; return 0; }
 int button_held(int b) { (void)b; return 0; }
-int button_pressed(int b) { if (b == BTN_PLAY && play_presses > 0) { play_presses--; return 1; } return 0; }
+int button_pressed(int b) { if (b == BTN_PLAY && !play_done && now_ms > 2000) { play_done = 1; return 1; } return 0; } /* after the boot splash times out */
 int button_released(int b) { (void)b; return 0; }
 int32_t encoder(int e) { (void)e; return 0; } uint32_t master_knob(void) { return 512; }
 void led_key(int k, int on) { (void)k; (void)on; } void led_button(int b, int on) { (void)b; (void)on; }
 void clear(uint16_t c) { (void)c; } void pixel(int x, int y, uint16_t c) { (void)x; (void)y; (void)c; }
 void rect(int x, int y, int w, int h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
 int text(int x, int y, const char *s, uint16_t c, int f) { (void)y; (void)s; (void)c; (void)f; return x; }
+int text_width(const char *s, int f) { int n = 0; while (s[n]) n++; return n * (f == FONT_BIG ? 16 : 8); }
+int text_height(int f) { return f == FONT_BIG ? 32 : 16; }
 int midi_read(uint8_t *s, uint8_t *a, uint8_t *b) { (void)s; (void)a; (void)b; return 0; }
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2) {
   (void)d1; (void)d2;
