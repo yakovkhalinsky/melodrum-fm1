@@ -16,6 +16,14 @@ DENS/DM X/DM Y bar tiles; encoder changes pop the new name up big for 1 s.
 Host tests pass; rebuilt .fwsc (code 61/567 KiB) + emulator wasm (130 KiB);
 emulator redeployed for review. Brief: docs/briefs/2026-11-28-ui-layout.md.
 
+**2026-11-28 (design): colours / icon / boot / info brief landed.**
+Settled RGB565 palette proposed (v0.2 core unchanged, new MID grey +
+per-page accents for v0.3), three icon concepts generated in
+`docs/design/` (A piano-roll, B tile-M, C DrumMap path), boot splash
+specified for rect/line primitives (foma has no bitmap API), ABOUT view +
+hub listing text drafted. Awaiting Yakov's pick — brief:
+docs/briefs/2026-11-28-design-colours-icon-boot.md.
+
 Not done yet:
 - [ ] First flash + on-device check (Yakov) — MIDI out over USB, screen, controls.
 - [x] Emulator session to polish screen layout (v0.2 piano-roll, above).
